@@ -17,6 +17,7 @@ import { sinOrientacion } from './orientacion'
 import { convertirEnVenta, ventaDeCotizacion } from '../ventas/api'
 import { abrirBlob, abrirPestanaEspera, descargarBlob } from '../../pages/configurador/cotizacionPdf/pdfActions'
 import './cotizaciones.css'
+import AnticipoMonto from './AnticipoMonto'
 
 const Campo = ({ label, children, hint, style }) => (
   <div className="adm-field" style={{ marginBottom: 12, ...style }}>
@@ -267,7 +268,8 @@ export default function CotizacionEditor() {
                 {ajustes.iva_modo !== 'ninguno' && <Campo label="IVA %"><input className="adm-input" style={W} type="number" min="0" step="0.5" value={ajustes.iva_pct} onChange={e => setAj('iva_pct', e.target.value)} /></Campo>}
               </div>
               <div className="adm-field-row">
-                <Campo label="Anticipo %" hint="Vacío = no se muestra anticipo."><input className="adm-input" style={W} type="number" min="0" max="100" step="1" value={ajustes.anticipo_pct} onChange={e => setAj('anticipo_pct', e.target.value)} /></Campo>
+                <Campo label="Anticipo %" hint="Vacío = sin anticipo. En el PDF solo sale el porcentaje."><input className="adm-input" style={W} type="number" min="0" max="100" step="1" value={ajustes.anticipo_pct} onChange={e => setAj('anticipo_pct', e.target.value)} /></Campo>
+                <Campo label="Anticipo $" hint="Se calcula con el %; si escribes el monto, se calcula el %."><AnticipoMonto className="adm-input" style={W} pct={ajustes.anticipo_pct} total={t?.total} onPct={v => setAj('anticipo_pct', v)} /></Campo>
                 <Campo label="Vigencia (días)"><input className="adm-input" style={W} type="number" min="1" step="1" value={ajustes.vigencia_dias} onChange={e => setAj('vigencia_dias', e.target.value)} /></Campo>
                 <Campo label="Tiempo de entrega"><input className="adm-input" style={W} value={ajustes.tiempo_entrega} onChange={e => setAj('tiempo_entrega', e.target.value)} placeholder="Ej. 6 a 8 semanas" /></Campo>
               </div>

@@ -2,7 +2,9 @@
 //
 // Editor de vistas de planta (isométricos desde arriba). Cada tipo arranca con sus medidas y conteos estándar; todo se
 // puede cambiar (largo, fondo, número de asientos y de respaldos, ancho del chaise, brazos…) y se descarga como imagen.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { uploadProductoImage } from '../catalogo/ProductoImageUpload'
 import { ESTANDAR, PRESETS, TIPOS, normalizar, plantaSvg } from './planta'
 import '../cotizaciones/cotizaciones.css'
 
@@ -35,6 +37,20 @@ function aImagen(svg, nombre, tipo) {
   }
   img.src = url
 }
+// SVG -> PNG (blob), para descargarlo o subirlo a una configuración.
+function svgAPng(svg) {
+  return new Promise((ok, fail) => {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+    const img = new Image()
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = img.width * 2; c.height = img.height * 2
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height)
+      c.toBlob((b) => { URL.revokeObjectURL(url); b ? ok(b) : fail(new Error('No se pudo generar la imagen')) }, 'image/png')
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('No se pudo generar la imagen')) }
+    img.src = url
+  })
+}
 function descargar(url, nombre) { const a = document.createElement('a'); a.href = url; a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000) }
 
 export default function Plantas() {
@@ -45,6 +61,39 @@ export default function Plantas() {
   const set = (k, v) => { setCfg((x) => ({ ...x, [k]: v })); setPreset('') }
   const nombre = `planta-${c.tipo}-${c.largo.toFixed(2)}${c.tipo === 'sofa' ? '' : `x${c.fondoTotal.toFixed(2)}`}`
   const esChaise = c.tipo === 'chaise', esEscuadra = c.tipo === 'escuadra', esSofa = c.tipo === 'sofa'
+
+  // Configuraciones del cotizador que ya tienen su dibujo guardado (planta_cfg): se abren, se editan y se vuelven a guardar.
+  const [confs, setConfs] = useState([])
+  const [confId, setConfId] = useState('')
+  const [msg, setMsg] = useState(null)
+  const [guardando, setGuardando] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    supabase.from('producto_configuraciones').select('id, nombre, planta_cfg, isometrico_url, producto:productos(nombre)').not('planta_cfg', 'is', null)
+      .then(({ data, error }) => { if (!vivo) return; if (error) setMsg({ mal: true, t: `No pude cargar las configuraciones: ${error.message}` }); else setConfs((data ?? []).sort((a, b) => `${a.producto?.nombre} ${a.nombre}`.localeCompare(`${b.producto?.nombre} ${b.nombre}`, 'es'))) })
+    return () => { vivo = false }
+  }, [])
+  const conf = confs.find((x) => x.id === confId)
+  const abrirConf = (id) => {
+    setConfId(id); setMsg(null)
+    const x = confs.find((k) => k.id === id)
+    if (x) { setCfg({ ...x.planta_cfg }); setPreset('') }
+  }
+  const guardarEnConf = async () => {
+    if (!conf) return
+    setGuardando(true); setMsg(null)
+    try {
+      const png = await svgAPng(svg)
+      const url = await uploadProductoImage(png, `plantas/${conf.id}-${Date.now()}.png`)
+      const planta_cfg = JSON.parse(JSON.stringify(cfg))
+      const { error } = await supabase.from('producto_configuraciones').update({ isometrico_url: url, planta_cfg }).eq('id', conf.id)
+      if (error) throw error
+      setConfs((l) => l.map((k) => (k.id === conf.id ? { ...k, isometrico_url: url, planta_cfg } : k)))
+      setMsg({ t: 'Guardado. Las cotizaciones nuevas ya usan este dibujo; las ya hechas conservan el que tenían.' })
+    } catch (e) {
+      setMsg({ mal: true, t: `No se pudo guardar: ${e.message ?? e}` })
+    } finally { setGuardando(false) }
+  }
 
   const elegirPreset = (id) => { const p = PRESETS.find((x) => x.id === id); if (p) { setCfg({ ...p.cfg }); setPreset(id) } }
   const cambiarTipo = (tipo) => { setCfg({ ...ESTANDAR[tipo] }); setPreset('') }
@@ -64,6 +113,23 @@ export default function Plantas() {
             <button type="button" className="adm-btn" onClick={() => aImagen(svg, nombre, 'svg')}>Descargar vectorial (SVG)</button>
           </div>
         </div>
+          <div className="adm-card">
+            <div className="adm-card-title">Configuración del cotizador</div>
+            <div className="adm-card-sub">Abre el dibujo de una configuración, cámbialo abajo (medidas, asientos, respaldos…) y guárdalo: reemplaza su isométrico.</div>
+            <div className="adm-field-row">
+              <Campo label="Configuración" style={{ flex: 2 }}>
+                <select className="adm-select" style={W} value={confId} onChange={(e) => abrirConf(e.target.value)}>
+                  <option value="">— Elige una —</option>
+                  {confs.map((k) => <option key={k.id} value={k.id}>{k.producto?.nombre} — {k.nombre}</option>)}
+                </select>
+              </Campo>
+            </div>
+            <div className="cz-fila-botones">
+              <button type="button" className="adm-btn adm-btn-dark" disabled={!conf || guardando} onClick={guardarEnConf}>{guardando ? 'Guardando…' : 'Guardar en esta configuración'}</button>
+              {conf?.planta_cfg && <button type="button" className="adm-btn" onClick={() => abrirConf(conf.id)}>Volver a como está guardado</button>}
+            </div>
+            {msg && <div className="adm-form-hint" style={{ marginTop: 8, color: msg.mal ? '#b91c1c' : '#15803d' }}>{msg.t}</div>}
+          </div>
           <div className="adm-card">
             <div className="adm-card-title">Configuración</div>
             <div className="adm-card-sub">Elige un modelo estándar y cambia lo que haga falta. Lo que dejes vacío usa el estándar.</div>
