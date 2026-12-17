@@ -15,20 +15,28 @@ export function useCatalogo() {
   const [listo, setListo] = useState(false)
   const detalle = useRef(new Map()) // producto_id -> Promise<{ configuraciones, precios, imagenes }>
 
+  const leerTelas = async () => {
+    const te = await supabase.from('telas').select('id, nombre, grado, activo, orden, colores:tela_colores(id, nombre, imagen_url, codigo_hex, activo, orden)').eq('activo', true).order('grado').order('orden')
+    return (te.data ?? []).map(t => ({ ...t, colores: (t.colores ?? []).filter(c => c.activo).sort((a, b) => a.orden - b.orden) }))
+  }
+
   useEffect(() => {
     let ignore = false
     ;(async () => {
       const [pr, te] = await Promise.all([
         supabase.from('productos').select('id, nombre, slug, isometrico_url, imagen_portada_url, activo, orden, categoria:categorias(nombre, slug)').eq('activo', true).order('nombre'),
-        supabase.from('telas').select('id, nombre, grado, activo, orden, colores:tela_colores(id, nombre, imagen_url, codigo_hex, activo, orden)').eq('activo', true).order('grado').order('orden'),
+        leerTelas(),
       ])
       if (ignore) return
       setProductos(pr.data ?? [])
-      setTelas((te.data ?? []).map(t => ({ ...t, colores: (t.colores ?? []).filter(c => c.activo).sort((a, b) => a.orden - b.orden) })))
+      setTelas(te)
       setListo(true)
     })()
     return () => { ignore = true }
   }, [])
+
+  // Después de agregar una tela o color al catálogo: vuelve a leer las telas y devuelve la lista nueva.
+  const recargarTelas = async () => { const te = await leerTelas(); setTelas(te); return te }
 
   const cargarProducto = (id) => {
     if (!id) return Promise.resolve({ configuraciones: [], precios: [], imagenes: [], orientaciones: [] })
@@ -46,7 +54,7 @@ export function useCatalogo() {
     return detalle.current.get(id)
   }
 
-  return { productos, telas, listo, cargarProducto }
+  return { productos, telas, listo, cargarProducto, recargarTelas }
 }
 
 export const precioDeLista = (detalle, configuracionId, grado) =>

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAdminAuth } from '../catalogo/AdminAuthContext'
+import { convertirEnVenta, ventaDeCotizacion } from '../ventas/api'
 import {
   ESTADOS, ajustesIniciales, borrarCotizacion, cambiarEstado, clienteTexto, duplicarCotizacion, estadoDe, folioDe,
   leerAjustes, leerCotizacion, lineaDeItem, listarCotizaciones,
@@ -70,6 +71,18 @@ export default function Cotizaciones() {
     if (!window.confirm(`¿Eliminar la cotización ${folioDe(c)}${c.nombre_proyecto ? ` (${c.nombre_proyecto})` : ''}? No se puede deshacer.`)) return
     try { await borrarCotizacion(c.id); cargar() } catch (err) { alert(err.message) }
   }
+  const convertir = async (c) => {
+    try {
+      const previa = await ventaDeCotizacion(c.id)
+      if (previa) {
+        if (window.confirm(`Esta cotización ya se convirtió en la venta V-${previa.folio}. ¿Abrirla? (Aceptar = abrir la venta · Cancelar = no hacer nada)`)) navigate(`/admin/ventas/${previa.id}`)
+        return
+      }
+      if (!window.confirm(`¿Convertir la cotización ${folioDe(c)} en venta? Se crea una copia editable y la cotización queda como Pedido.`)) return
+      const v = await convertirEnVenta(c.id, email)
+      navigate(`/admin/ventas/${v.id}`)
+    } catch (err) { alert(`No se pudo convertir en venta: ${err.message}`) }
+  }
   const marcar = async (c, status) => { try { await cambiarEstado(c, status); cargar() } catch (err) { alert(err.message) } }
 
   return (
@@ -127,6 +140,7 @@ export default function Cotizaciones() {
                           <Link to={`/admin/cotizaciones/${c.id}`} className="adm-btn-sm">{(c.origen ?? 'distribuidor') === 'admin' ? 'Editar' : 'Ver'}</Link>
                           <button type="button" className="adm-btn-sm" disabled={ocupada === c.id} onClick={() => pdf(c)}>{ocupada === c.id ? '…' : 'PDF'}</button>
                           {c.status === 'emitida' && <button type="button" className="adm-btn-sm" title="Marcar como aceptada por el cliente" onClick={() => marcar(c, 'autorizada')}>Aceptada</button>}
+                          {c.status !== 'borrador' && c.status !== 'rechazada' && <button type="button" className="adm-btn-sm" title="Crear una venta editable a partir de esta cotización" onClick={() => convertir(c)}>Convertir en venta</button>}
                           <button type="button" className="adm-btn-sm" onClick={() => duplicar(c)}>Duplicar</button>
                           <button type="button" className="adm-btn-sm cz-peligro" onClick={() => eliminar(c)}>Eliminar</button>
                         </div>
