@@ -13,6 +13,8 @@ import {
 } from '../cotizaciones/api'
 import { fmtMx, num, totales } from '../cotizaciones/calc'
 import { abrirBlob, abrirPestanaEspera, descargarBlob } from '../../pages/configurador/cotizacionPdf/pdfActions'
+import { compartirPdf, correoDeOrden, descargar } from './compartir'
+import { folioOrden } from './logica'
 import { ESTADOS_VENTA, borrarVenta, estadoVenta, folioVenta, guardarVenta, leerVenta, enviarVentaAlMaestro } from './api'
 import '../cotizaciones/cotizaciones.css'
 
@@ -167,7 +169,17 @@ export default function VentaEditor() {
         venta: { folio: venta?.folio, cliente_datos: cliente, cliente_nombre: cliente.nombre, nombre_proyecto: proyecto, fecha_venta: fechaVenta, fecha_entrega: fechaEntrega || null, notas_produccion: notasProduccion },
         items,
       })
-      if (accion === 'pdf') abrirBlob(blob, win); else descargarBlob(blob, nombre)
+      const datos = { folio: folioOrden({ folio: venta?.folio }), proyecto, cliente: cliente.nombre, piezas: validas.reduce((n, l) => n + (l.es_libre ? 0 : (parseInt(l.cantidad, 10) || 1)), 0), fechaEntrega: fechaEntrega || '' }
+      if (accion === 'pdf') abrirBlob(blob, win)
+      else if (accion === 'compartir') {
+        const r = await compartirPdf(blob, nombre, datos)
+        if (r === 'descargado') mostrar('Se descargó el PDF. Compártelo desde tu computadora (WhatsApp Web o correo).')
+        else if (r === 'compartido') mostrar('Orden compartida.')
+      } else if (accion === 'correo') {
+        descargar(blob, nombre)
+        window.location.href = correoDeOrden(datos)
+        mostrar('Se abrió tu correo y se descargó el PDF: adjúntalo y envía.')
+      } else descargarBlob(blob, nombre)
     } catch (err) { win?.close(); mostrar(`No se pudo generar la orden: ${err.message}`, true) } finally { setOcupado(null) }
   }
 
@@ -284,6 +296,8 @@ export default function VentaEditor() {
               <button type="button" className="adm-btn adm-btn-dark" disabled={!!ocupado} onClick={guardar}>{ocupado === 'guardar' ? 'Guardando…' : (venta ? 'Guardar cambios' : 'Guardar venta')}</button>
               <button type="button" className="adm-btn" disabled={!!ocupado} onClick={() => orden('pdf')}>{ocupado === 'pdf' ? 'Generando…' : 'Orden de producción (vista previa)'}</button>
               <button type="button" className="adm-btn" disabled={!!ocupado} onClick={() => orden('descargar')}>{ocupado === 'descargar' ? 'Generando…' : 'Descargar orden de producción'}</button>
+              <button type="button" className="adm-btn" disabled={!!ocupado} onClick={() => orden('compartir')}>{ocupado === 'compartir' ? 'Preparando…' : 'Compartir orden'}</button>
+              <button type="button" className="adm-btn" disabled={!!ocupado} onClick={() => orden('correo')}>{ocupado === 'correo' ? 'Preparando…' : 'Enviar por correo'}</button>
               {venta && <button type="button" className="adm-btn" disabled={!!ocupado} onClick={alMaestro} title="Manda esta venta guardada a Producción (Maestro). Se manda una sola vez.">{ocupado === 'maestro' ? 'Enviando…' : 'Enviar al Maestro'}</button>}
             </div>
             <div className="adm-form-hint" style={{ marginTop: 8 }}>La orden de producción no lleva precios. Usa lo que está en pantalla, aunque no hayas guardado.</div>

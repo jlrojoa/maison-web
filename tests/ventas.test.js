@@ -51,7 +51,7 @@ test('la orden de producción NO lleva precios, descuentos, IVA, totales ni dato
 test('la orden de producción lleva lo que el taller necesita', () => {
   const venta = { folio: 7, cliente_datos: cot().cliente_datos, nombre_proyecto: 'Sala Lomas', fecha_entrega: '2027-01-30', notas_produccion: 'Entregar con plástico' }
   const op = datosOrdenProduccion(venta, ventaDesdeCotizacion(cot()).items)
-  assert.equal(op.folio, 'OP-7')
+  assert.equal(op.folio, 'B-7')
   assert.equal(op.cliente.nombre, 'Nydia Rosa Molina')
   assert.equal(op.cliente.direccionEntrega, 'Mérida, Yucatán')
   assert.equal(op.notasProduccion, 'Entregar con plástico')
@@ -67,9 +67,20 @@ test('la orden de producción lleva lo que el taller necesita', () => {
 })
 
 test('folios, estados y tela con y sin categoría', () => {
-  assert.equal(folioVenta({ folio: 12 }), 'V-12'); assert.equal(folioVenta({}), 'NUEVA'); assert.equal(folioOrden({ folio: 12 }), 'OP-12')
+  assert.equal(folioVenta({ folio: 12 }), 'VTA-12'); assert.equal(folioVenta({}), 'NUEVA'); assert.equal(folioOrden({ folio: 12 }), 'B-12')
   assert.equal(estadoVenta({ estado: 'lista' }).label, 'Lista'); assert.equal(estadoVenta({ estado: 'raro' }).key, 'nueva')
   assert.deepEqual(telaDeTexto('Nantes · Beige'), { catalogo: 'Nantes', grado: '', color: 'Beige' })
   assert.deepEqual(telaDeTexto(null), { catalogo: '', grado: '', color: '' })
   assert.equal(slug('Terracota Ámbar'), 'terracota-ambar')
+})
+
+import { correoDeOrden, textoDeOrden } from '../src/admin/ventas/compartir.js'
+test('el texto y el correo de la orden no llevan precios y sí el folio', () => {
+  const d = { folio: 'B-12', proyecto: 'Sala Lomas', cliente: 'Carlos Ruiz', piezas: 3, fechaEntrega: '2027-01-20' }
+  const t = textoDeOrden(d)
+  assert.match(t, /B-12/); assert.match(t, /Carlos Ruiz/); assert.doesNotMatch(t, /\$|precio|total|iva/i)
+  const m = correoDeOrden(d, 'taller@ejemplo.mx')
+  assert.ok(m.startsWith('mailto:taller%40ejemplo.mx?subject='))
+  assert.match(decodeURIComponent(m), /Orden de producción B-12/)
+  assert.doesNotMatch(decodeURIComponent(m), /\$|total|iva|\d,\d{3}/i)   // dice 'sin precios', pero ningún monto
 })
