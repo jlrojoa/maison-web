@@ -36,12 +36,13 @@ const COJIN_RESPALDO = 0.15
 const FRANJA = 0.15       // cojín delgado del brazo izquierdo en la escuadra
 const GAP = 0.012
 const PX = 280            // píxeles por metro
-const M = { l: 190, t: 95, r: 175, b: 70 }
-const SW = 3
+// Márgenes amplios: las cotas llevan números grandes para que se lean aun cuando la imagen se reduce en el PDF.
+const M = { l: 300, t: 215, r: 300, b: 130 }
+const SW = 4.5
 
 const f2 = (n) => Math.round(n * 100) / 100
 const m = (v) => f2(v * PX)
-const num = (v) => `${(Number(v) || 0).toFixed(2)} m`
+const num = (v) => (Number(v) || 0).toFixed(2)
 const pos = (v, def) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : def }
 const entero = (v, def) => { const n = Math.round(parseFloat(v)); return Number.isFinite(n) && n >= 1 ? Math.min(n, 12) : def }
 
@@ -89,15 +90,15 @@ const elle = (pts, r) => {
   return `<path d="${d}Z" fill="#fff" stroke="#000" stroke-width="${SW}" stroke-linejoin="round"/>`
 }
 const caja = (x, y, w, h) => `<rect x="${m(x)}" y="${m(y)}" width="${m(Math.max(0, w))}" height="${m(Math.max(0, h))}" fill="#fff" stroke="#000" stroke-width="${SW}"/>`
-const FUENTE = 'font-family="Arial, Helvetica, sans-serif" font-size="25"'
+const FUENTE = 'font-family="Arial, Helvetica, sans-serif" font-size="80" font-weight="600"'
 
 function cotaH(x1, x2, y, texto) {
   const a = m(x1), b = m(x2), yy = m(y)
-  return `<line x1="${a}" y1="${yy}" x2="${b}" y2="${yy}" stroke="#000" stroke-width="2.5"/><line x1="${a}" y1="${yy - 9}" x2="${a}" y2="${yy + 9}" stroke="#000" stroke-width="2.5"/><line x1="${b}" y1="${yy - 9}" x2="${b}" y2="${yy + 9}" stroke="#000" stroke-width="2.5"/><text x="${(a + b) / 2}" y="${yy - 14}" text-anchor="middle" ${FUENTE}>${texto}</text>`
+  return `<line x1="${a}" y1="${yy}" x2="${b}" y2="${yy}" stroke="#000" stroke-width="4.5"/><line x1="${a}" y1="${yy - 16}" x2="${a}" y2="${yy + 16}" stroke="#000" stroke-width="4.5"/><line x1="${b}" y1="${yy - 16}" x2="${b}" y2="${yy + 16}" stroke="#000" stroke-width="4.5"/><text x="${(a + b) / 2}" y="${yy - 16}" text-anchor="middle" ${FUENTE}>${texto}</text>`
 }
 function cotaV(x, y1, y2, texto, lado = 'i') {
-  const xx = m(x), a = m(y1), b = m(y2), tx = lado === 'i' ? xx - 14 : xx + 14
-  return `<line x1="${xx}" y1="${a}" x2="${xx}" y2="${b}" stroke="#000" stroke-width="2.5"/><line x1="${xx - 9}" y1="${a}" x2="${xx + 9}" y2="${a}" stroke="#000" stroke-width="2.5"/><line x1="${xx - 9}" y1="${b}" x2="${xx + 9}" y2="${b}" stroke="#000" stroke-width="2.5"/><text x="${tx}" y="${(a + b) / 2 + 9}" text-anchor="${lado === 'i' ? 'end' : 'start'}" ${FUENTE}>${texto}</text>`
+  const xx = m(x), a = m(y1), b = m(y2), tx = lado === 'i' ? xx - 26 : xx + 26
+  return `<line x1="${xx}" y1="${a}" x2="${xx}" y2="${b}" stroke="#000" stroke-width="4.5"/><line x1="${xx - 16}" y1="${a}" x2="${xx + 16}" y2="${a}" stroke="#000" stroke-width="4.5"/><line x1="${xx - 16}" y1="${b}" x2="${xx + 16}" y2="${b}" stroke="#000" stroke-width="4.5"/><text x="${tx}" y="${(a + b) / 2 + 28}" text-anchor="${lado === 'i' ? 'end' : 'start'}" ${FUENTE}>${texto}</text>`
 }
 
 // n piezas iguales entre x0 y x1, con un hueco entre ellas.
@@ -128,7 +129,7 @@ export function piezasDe(cfg) {
     if (c.brazoDer) partes.push(caja(c.largo - a, 0, a, c.fondo))
     partes.push(caja(c.x0, 0, c.x1 - c.x0, e))
     colocar(c.x0 + 0.02, c.x1 - 0.02)
-    cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)), cotaV(c.largo + 0.16, 0, c.fondo, num(c.fondo), 'd'))
+    cotas.push(cotaH(0, c.largo, -0.40, num(c.largo)), cotaV(c.largo + 0.2, 0, c.fondo, num(c.fondo), 'd'))
   } else if (c.tipo === 'chaise') {
     // La pieza del chaise mide `anchoChaise` en total, brazo incluido: el cojín junto al brazo es más angosto y
     // la parte que sale por delante del brazo ocupa todo el ancho de la pieza.
@@ -164,9 +165,9 @@ export function piezasDe(cfg) {
     const xs0 = izq ? pieza1 + GAP : c.x0 + 0.02
     const xs1 = izq ? c.x1 - 0.02 : pieza0 - GAP
     tramo(xs0, xs1)
-    cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)), cotaH(pieza0, pieza1, c.fondoTotal + 0.16, num(W)),
-      cotaV(izq ? -0.16 : c.largo + 0.16, 0, c.fondoTotal, num(c.fondoTotal), izq ? 'i' : 'd'),
-      cotaV(izq ? c.largo + 0.16 : -0.16, 0, c.fondo, num(c.fondo), izq ? 'd' : 'i'))
+    cotas.push(cotaH(0, c.largo, -0.40, num(c.largo)), cotaH(pieza0, pieza1, c.fondoTotal + 0.36, num(W)),
+      cotaV(izq ? -0.2 : c.largo + 0.2, 0, c.fondoTotal, num(c.fondoTotal), izq ? 'i' : 'd'),
+      cotaV(izq ? c.largo + 0.2 : -0.2, 0, c.fondo, num(c.fondo), izq ? 'd' : 'i'))
   } else {
     // Escuadra (dibujo de referencia): el respaldo da la vuelta y baja por el lado izquierdo como un marco delgado que
     // termina antes del final de la chaise; encima van dos cojines delgados. Brazo derecho corto.
@@ -200,7 +201,7 @@ export function piezasDe(cfg) {
     }
     const xs0 = xe0 + c.anchoChaise + GAP, xs1 = c.largo - a - 0.02
     tramo(xs0, xs1)
-    cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)), cotaV(-0.16, 0, c.fondoTotal, num(c.fondoTotal), 'i'), cotaV(c.largo + 0.16, 0, c.fondo, num(c.fondo), 'd'))
+    cotas.push(cotaH(0, c.largo, -0.40, num(c.largo)), cotaV(-0.2, 0, c.fondoTotal, num(c.fondoTotal), 'i'), cotaV(c.largo + 0.2, 0, c.fondo, num(c.fondo), 'd'))
   }
   return { c, partes, cotas, ancho, alto, meta }
 }

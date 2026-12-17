@@ -75,7 +75,7 @@ test('el SVG sale bien formado, con cotas y sin ellas', () => {
     assert.match(svg, /^<svg [^>]*width="\d+" height="\d+"/); assert.ok(svg.includes('<text')); assert.ok(svg.endsWith('</svg>'))
   }
   assert.ok(!plantaSvg({ tipo: 'sofa', largo: 2.4, cotas: false }).includes('<text'))
-  assert.match(plantaSvg({ tipo: 'sofa', largo: 2.4 }), /2\.40 m/)
+  assert.match(plantaSvg({ tipo: 'sofa', largo: 2.4 }), />2\.40</)
 })
 
 test('reparto: piezas iguales que llenan el tramo', () => {
