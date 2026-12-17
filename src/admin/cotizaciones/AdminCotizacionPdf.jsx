@@ -18,7 +18,7 @@ const PAD = 28
 const COL = { n: 16, modelo: 82, desc: 92, img: 84, tela: 62, iso: 86, unit: 52, cant: 26, sub: 56 }
 
 const s = StyleSheet.create({
-  page: { padding: PAD, paddingBottom: 48, fontFamily: 'Poppins', fontSize: 8, color: COLORS.ink },
+  page: { padding: PAD, paddingTop: 24, paddingBottom: 40, fontFamily: 'Poppins', fontSize: 8, color: COLORS.ink },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   wordmark: { fontSize: 24, fontWeight: 400, letterSpacing: 7 },
   empresaTxt: { fontSize: 7, color: COLORS.inkMuted, marginTop: 4, lineHeight: 1.45, maxWidth: 280 },
@@ -27,7 +27,7 @@ const s = StyleSheet.create({
   metaK: { width: 46, fontSize: 8, fontWeight: 600 },
   metaV: { fontSize: 8, color: COLORS.inkMuted },
 
-  partes: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, marginBottom: 12 },
+  partes: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, marginBottom: 6 },
   parteBox: { width: '48%' },
   parteLabel: { fontSize: 9, fontWeight: 600, marginBottom: 2 },
   parteTxt: { fontSize: 8, color: COLORS.inkMuted, lineHeight: 1.45 },
@@ -50,12 +50,12 @@ const s = StyleSheet.create({
   num: { fontSize: 8.5 },
   tachado: { fontSize: 6.5, color: COLORS.inkMuted, textDecoration: 'line-through' },
 
-  abajo: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
+  abajo: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   notasBox: { width: '58%' },
   notasTit: { fontSize: 9, fontWeight: 600, marginBottom: 3 },
-  nota: { flexDirection: 'row', marginBottom: 2 },
+  nota: { flexDirection: 'row', marginBottom: 1 },
   notaN: { width: 12, fontSize: 7, color: COLORS.inkMuted },
-  notaT: { flex: 1, fontSize: 7, color: COLORS.inkMuted, lineHeight: 1.4 },
+  notaT: { flex: 1, fontSize: 6.8, color: COLORS.inkMuted, lineHeight: 1.32 },
   totBox: { width: '36%' },
   totRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
   totK: { fontSize: 9, color: COLORS.inkMuted },
@@ -69,10 +69,12 @@ const s = StyleSheet.create({
   condK: { fontSize: 7.5, fontWeight: 700 },
   condV: { fontSize: 7, color: COLORS.inkMuted, marginTop: 1, lineHeight: 1.4 },
 
-  h2: { fontSize: 10, fontWeight: 700, marginTop: 14, marginBottom: 3 },
-  terminoT: { fontSize: 7.5, fontWeight: 700, marginTop: 5 },
-  terminoD: { fontSize: 7, color: COLORS.inkMuted, marginTop: 1, lineHeight: 1.4 },
-  firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 30 },
+  h2: { fontSize: 9, fontWeight: 700, marginTop: 8, marginBottom: 1 },
+  terminoT: { fontSize: 7, fontWeight: 700, marginTop: 3 },
+  terminoD: { fontSize: 6.4, color: COLORS.inkMuted, marginTop: 0.5, lineHeight: 1.32 },
+  terminosCols: { flexDirection: 'row', justifyContent: 'space-between' },
+  terminosCol: { width: '48.5%' },
+  firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   firma: { width: 200, borderTopWidth: 1, borderTopColor: COLORS.ink, paddingTop: 3 },
   firmaTxt: { fontSize: 7, color: COLORS.inkMuted },
   gracias: { fontSize: 8.5, textAlign: 'center', marginTop: 14, color: COLORS.inkMuted },
@@ -82,8 +84,8 @@ const s = StyleSheet.create({
 })
 
 // Isométrico completo (nunca recortado) con sus cotas, en chico.
-function IsoMini({ img, m }) {
-  const W = COL.iso - 8, H = 62, IX = 2, IY = 2, IW = 56, IH = 36
+function IsoMini({ img, m, compacto }) {
+  const W = COL.iso - 8, H = compacto ? 44 : 62, IX = 2, IY = 2, IW = 56, IH = 36
   if (img?.planta) return <View style={{ width: W, height: H, justifyContent: 'center' }}><Image src={img.src} style={{ width: W, height: H - 4, objectFit: 'contain' }} /></View>   // vista de planta: ya trae sus cotas
   const ancho = num(m?.ancho), fondo = num(m?.fondo), alto = num(m?.alto)
   return (
@@ -127,10 +129,10 @@ function armarNotas(d) {
   return n
 }
 
-function Fila({ f, i }) {
+function Fila({ f, i, compacto }) {
   const celda = (w, extra) => [s.td, { width: w }, extra]
   return (
-    <View style={s.tr} wrap={false}>
+    <View style={[s.tr, compacto ? { minHeight: 46 } : null]} wrap={false}>
       <View style={celda(COL.n, { borderLeftWidth: 0, alignItems: 'center', paddingHorizontal: 0 })}><Text style={s.num}>{i + 1}</Text></View>
       <View style={celda(COL.modelo)}>
         <Text style={s.modelo}>{f.producto}</Text>
@@ -143,18 +145,18 @@ function Fila({ f, i }) {
         </Text>
         {f.requisito ? <View style={s.req}><Text style={s.reqL}>REQUISITO ESPECIAL</Text><Text style={s.reqT}>{f.requisito}</Text></View> : null}
       </View>
-      <View style={celda(COL.img, { alignItems: 'center' })}>{f.foto ? <Image src={f.foto.src} style={s.imgFoto} /> : null}</View>
+      <View style={celda(COL.img, { alignItems: 'center' })}>{f.foto ? <Image src={f.foto.src} style={[s.imgFoto, compacto ? { height: 40 } : null]} /> : null}</View>
       <View style={celda(COL.tela, { alignItems: 'flex-start' })}>
         {f.textilCatalogo ? (
           <>
-            <View style={s.telaCaja}>
-              {f.tela?.imagen ? <Image src={f.tela.imagen.src} style={{ width: 27, height: 27, objectFit: 'cover' }} /> : <View style={{ width: 27, height: 27, backgroundColor: f.tela?.hex || COLORS.panelBg }} />}
+            <View style={[s.telaCaja, compacto ? { width: 24, height: 24, marginBottom: 2 } : null]}>
+              {f.tela?.imagen ? <Image src={f.tela.imagen.src} style={{ width: compacto ? 21 : 27, height: compacto ? 21 : 27, objectFit: 'cover' }} /> : <View style={{ width: compacto ? 21 : 27, height: compacto ? 21 : 27, backgroundColor: f.tela?.hex || COLORS.panelBg }} />}
             </View>
-            <Text style={s.telaTxt}>{f.textilCatalogo}{f.textilGrado ? `\nCategoría ${f.textilGrado}` : ''}{f.textilColor ? `\n${f.textilColor}` : ''}</Text>
+            <Text style={s.telaTxt}>{f.textilCatalogo}{f.textilGrado ? (compacto ? `\u00A0·\u00A0Cat.\u00A0${f.textilGrado}` : `\nCategoría ${f.textilGrado}`) : ''}{f.textilColor ? `\n${f.textilColor}` : ''}</Text>
           </>
         ) : null}
       </View>
-      <View style={celda(COL.iso, { alignItems: 'center' })}>{!f.esLibre && (f.iso || f.medidasCm) ? <IsoMini img={f.iso} m={f.medidasCm} /> : null}</View>
+      <View style={celda(COL.iso, { alignItems: 'center' })}>{!f.esLibre && (f.iso || f.medidasCm) ? <IsoMini img={f.iso} m={f.medidasCm} compacto={compacto} /> : null}</View>
       <View style={celda(COL.unit, { alignItems: 'flex-end' })}>
         <Text style={s.num}>{fmtMx(f.precioNeto)}</Text>
         {f.descuento > 0 ? <Text style={s.tachado}>{fmtMx(f.precio)}</Text> : null}
@@ -166,7 +168,34 @@ function Fila({ f, i }) {
   )
 }
 
+
+// Términos en dos columnas, repartidos por largo para que queden parejos.
+function repartirTerminos(terminos) {
+  const peso = (x) => 1 + Math.ceil(String(x.texto ?? '').length / 70)
+  const total = terminos.reduce((n, x) => n + peso(x), 0)
+  const izq = [], der = []
+  let acc = 0
+  for (const x of terminos) { (acc < total / 2 ? izq : der).push(x); acc += peso(x) }
+  return [izq, der]
+}
+
+// Alto estimado (pt) del contenido de una cotización; la hoja Carta rinde ~716 de alto útil.
+// Si por poco no cabe en una hoja, se compacta (filas y fotos más bajas) para que no salga una segunda hoja por unas líneas.
+const ALTO_UTIL = 700
+function altoEstimado(d, compacto) {
+  const fila = compacto ? 48 : 66
+  const notas = armarNotas(d).length
+  const terminos = (d.ajustes?.terminos ?? []).reduce((n, x) => n + (1 + Math.ceil(String(x.texto ?? '').length / 70)) * 8.6, 0) / 2
+  return 120 + (d.proyecto ? 18 : 0) + 22 + d.filas.length * fila + Math.max(notas * 15 + 20, 120) + (terminos ? terminos + 26 : 0) + 60
+}
+export function usarCompacto(d) {
+  if (typeof d.compacto === 'boolean') return d.compacto
+  const normal = altoEstimado(d, false)
+  return normal > ALTO_UTIL && altoEstimado(d, true) <= ALTO_UTIL
+}
+
 export default function AdminCotizacionPdf({ data: d }) {
+  const compacto = usarCompacto(d)
   const e = d.empresa, c = d.cliente ?? {}, a = d.ajustes, t = d.totales
   const hayCliente = [c.nombre, c.empresa, c.rfc, c.email, c.telefono, c.direccion].some(v => v)
   const notas = armarNotas(d)
@@ -207,10 +236,10 @@ export default function AdminCotizacionPdf({ data: d }) {
         </View>
         {d.proyecto ? <Text style={s.proyecto}>{d.proyecto}</Text> : null}
 
-        <View style={s.th} fixed>
+        <View style={s.th} fixed={d.filas.length > 5}>
           {encabezadosTabla.map(([txt, w], i) => <Text key={i} style={[s.thCell, { width: w }]}>{txt}</Text>)}
         </View>
-        {d.filas.map((f, i) => <Fila key={i} f={f} i={i} />)}
+        {d.filas.map((f, i) => <Fila key={i} f={f} i={i} compacto={compacto} />)}
 
         <View style={s.abajo} wrap={false}>
           <View style={s.notasBox}>
@@ -230,7 +259,13 @@ export default function AdminCotizacionPdf({ data: d }) {
         {(a.terminos ?? []).length > 0 ? (
           <View>
             <Text style={s.h2}>Términos y condiciones</Text>
-            {a.terminos.map((x, i) => (<View key={i} wrap={false}><Text style={s.terminoT}>{x.titulo}</Text><Text style={s.terminoD}>{x.texto}</Text></View>))}
+            <View style={s.terminosCols}>
+              {repartirTerminos(a.terminos).map((col, k) => (
+                <View key={k} style={s.terminosCol}>
+                  {col.map((x, i) => (<View key={i} wrap={false}><Text style={s.terminoT}>{x.titulo}</Text><Text style={s.terminoD}>{x.texto}</Text></View>))}
+                </View>
+              ))}
+            </View>
           </View>
         ) : null}
 
