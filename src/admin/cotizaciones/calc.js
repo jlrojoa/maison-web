@@ -45,3 +45,15 @@ export const textoMedidas = (m) => {
   const v = [m?.ancho, m?.fondo, m?.alto].filter(x => x !== '' && x != null && num(x) > 0)
   return v.length ? `${v.map(num).join(' × ')} cm` : ''
 }
+
+// Anticipo: el monto sale del porcentaje y el porcentaje del monto (solo se guarda el porcentaje).
+// monto vacío o total en cero -> '' (no hay anticipo que mostrar).
+export const montoDeAnticipo = (pct, total) => {
+  const p = num(pct), t = num(total)
+  return p > 0 && t > 0 ? r2(t * Math.min(100, p) / 100) : null
+}
+export const pctDeAnticipo = (monto, total) => {
+  const m = num(monto), t = num(total)
+  if (!(m > 0) || !(t > 0)) return ''
+  return String(Math.min(100, Math.round(m / t * 1e8) / 1e6))
+}

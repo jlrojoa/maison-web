@@ -223,12 +223,7 @@ export default function AdminCotizacionPdf({ data: d }) {
             {a.iva_modo === 'sumar' ? <View style={s.totRow}><Text style={s.totK}>IVA ({num(a.iva_pct)}%)</Text><Text style={s.totV}>{fmtMx(t.iva)}</Text></View> : null}
             <View style={s.totalBox}><Text style={s.totalK}>Total</Text><Text style={s.totalV}>{fmtMx(t.total)}</Text></View>
             {a.iva_modo === 'incluido' ? <View style={s.totRow}><Text style={[s.totK, { fontSize: 7 }]}>IVA incluido ({num(a.iva_pct)}%)</Text><Text style={[s.totV, { fontSize: 7 }]}>{fmtMx(t.iva)}</Text></View> : null}
-            {t.anticipo > 0 ? (
-              <View style={{ marginTop: 4 }}>
-                <View style={s.totRow}><Text style={s.totK}>Anticipo {num(a.anticipo_pct)}%</Text><Text style={[s.totV, { fontWeight: 600 }]}>{fmtMx(t.anticipo)}</Text></View>
-                <View style={s.totRow}><Text style={s.totK}>Saldo</Text><Text style={s.totV}>{fmtMx(t.saldo)}</Text></View>
-              </View>
-            ) : null}
+            {/* El anticipo va solo como porcentaje en las notas: el monto lo captura el equipo a mano. */}
           </View>
         </View>
 

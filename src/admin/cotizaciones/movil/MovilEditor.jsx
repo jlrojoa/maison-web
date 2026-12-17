@@ -18,6 +18,7 @@ import { lineaLlena } from './lineaOps'
 import { sinOrientacion } from '../orientacion'
 import { compartirPdf, descargarPdf, mensajeCliente, primerNombre, puedeCompartirArchivos, urlCorreo, urlWhatsapp } from './compartir'
 import { borrarRespaldo, guardarRespaldo, leerRespaldo } from './respaldo'
+import AnticipoMonto from '../AnticipoMonto'
 
 export default function MovilEditor() {
   const { id } = useParams()
@@ -223,6 +224,7 @@ export default function MovilEditor() {
             <div className="mv-fila">
               <label className="mv-campo"><span>Descuento %</span><input inputMode="decimal" value={ajustes.descuento_pct} onChange={e => setAj('descuento_pct', e.target.value)} /></label>
               <label className="mv-campo"><span>Anticipo %</span><input inputMode="decimal" value={ajustes.anticipo_pct} onChange={e => setAj('anticipo_pct', e.target.value)} /></label>
+              <label className="mv-campo"><span>Anticipo $</span><AnticipoMonto pct={ajustes.anticipo_pct} total={t?.total} onPct={v => setAj('anticipo_pct', v)} /></label>
             </div>
             <label className="mv-campo"><span>IVA</span>
               <select value={ajustes.iva_modo} onChange={e => setAj('iva_modo', e.target.value)}>
