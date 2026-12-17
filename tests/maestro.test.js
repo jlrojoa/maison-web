@@ -74,3 +74,19 @@ test('sin folio usa el inicio del id, nunca "BR-null"', () => {
   const p = aPedidoMaestro(cot({ folio: null }))
   assert.equal(p.externo_id, 'BR-11111111'); assert.doesNotMatch(p.notas, /null/)
 })
+
+test('una venta del ERP sale con su propio folio (BRV-…) o con el de su cotización, y su propio canal', () => {
+  const venta = cot({ folio: 7, items: [{ producto_nombre: 'Sofá', cantidad: 1, precio_unitario: 1000, orden: 0 }] })
+  const p = aPedidoMaestro(venta, { externoId: 'BRV-7', canal: 'Cotizador (venta directa)' })
+  assert.equal(p.externo_id, 'BRV-7')
+  assert.equal(p.canal, 'Cotizador (venta directa)')
+  assert.equal(aPedidoMaestro(venta, { externoId: 'BR-214' }).externo_id, 'BR-214')
+  assert.equal(aPedidoMaestro(venta).externo_id, 'BR-7')           // sin opciones, igual que antes
+})
+
+test('enviarAlMaestro manda el folio de la venta, no el de la cotización', async () => {
+  let cuerpo = null
+  const r = await enviarAlMaestro(cot({ folio: 9 }), { env: { MAESTRO_URL: 'https://m.test', MAESTRO_INGEST_SECRET: 'k' }, externoId: 'BRV-9', fetchFn: async (_u, o) => { cuerpo = JSON.parse(o.body); return { ok: true } } })
+  assert.equal(r.ok, true)
+  assert.equal(cuerpo.externo_id, 'BRV-9')
+})

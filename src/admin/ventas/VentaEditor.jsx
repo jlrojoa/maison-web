@@ -13,7 +13,7 @@ import {
 } from '../cotizaciones/api'
 import { fmtMx, num, totales } from '../cotizaciones/calc'
 import { abrirBlob, abrirPestanaEspera, descargarBlob } from '../../pages/configurador/cotizacionPdf/pdfActions'
-import { ESTADOS_VENTA, borrarVenta, estadoVenta, folioVenta, guardarVenta, leerVenta } from './api'
+import { ESTADOS_VENTA, borrarVenta, estadoVenta, folioVenta, guardarVenta, leerVenta, enviarVentaAlMaestro } from './api'
 import '../cotizaciones/cotizaciones.css'
 
 const Campo = ({ label, children, hint, style }) => (
@@ -135,6 +135,17 @@ export default function VentaEditor() {
     } catch (err) { mostrar(`No se pudo guardar: ${err.message}`, true) } finally { setOcupado(null) }
   }
 
+  const alMaestro = async () => {
+    if (!venta) return
+    setOcupado('maestro')
+    try {
+      const r = await enviarVentaAlMaestro(venta.id)
+      if (r.error) mostrar(`No se pudo enviar al Maestro: ${r.error}`, true)
+      else if (r.omitido) mostrar('El envío al Maestro está apagado: faltan sus claves en Vercel.', true)
+      else mostrar('Enviada al Maestro. Si ya estaba, no se duplica.')
+    } catch (e) { mostrar(`No se pudo enviar al Maestro: ${e.message}`, true) }
+    finally { setOcupado(null) }
+  }
   const orden = async (accion) => {
     const win = accion === 'pdf' ? abrirPestanaEspera() : null
     setOcupado(accion)
@@ -263,6 +274,7 @@ export default function VentaEditor() {
               <button type="button" className="adm-btn adm-btn-dark" disabled={!!ocupado} onClick={guardar}>{ocupado === 'guardar' ? 'Guardando…' : (venta ? 'Guardar cambios' : 'Guardar venta')}</button>
               <button type="button" className="adm-btn" disabled={!!ocupado} onClick={() => orden('pdf')}>{ocupado === 'pdf' ? 'Generando…' : 'Orden de producción (vista previa)'}</button>
               <button type="button" className="adm-btn" disabled={!!ocupado} onClick={() => orden('descargar')}>{ocupado === 'descargar' ? 'Generando…' : 'Descargar orden de producción'}</button>
+              {venta && <button type="button" className="adm-btn" disabled={!!ocupado} onClick={alMaestro} title="Manda esta venta guardada a Producción (Maestro). Se manda una sola vez.">{ocupado === 'maestro' ? 'Enviando…' : 'Enviar al Maestro'}</button>}
             </div>
             <div className="adm-form-hint" style={{ marginTop: 8 }}>La orden de producción no lleva precios. Usa lo que está en pantalla, aunque no hayas guardado.</div>
 
