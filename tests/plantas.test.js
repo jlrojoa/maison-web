@@ -99,3 +99,15 @@ test('chaise con brazo al final: el cojín queda entre el marco y el borde de la
     cerca(total, c.largo, 0.02)
   }
 })
+
+test('chaise: existen las 4 variantes (izquierda/derecha × 1.00/1.20) y cada una respeta lado y ancho', () => {
+  const ids = ['chaise-i100', 'chaise-d100', 'chaise-i120', 'chaise-d120']
+  for (const id of ids) {
+    const p = PRESETS.find((x) => x.id === id)
+    assert.ok(p, id)
+    const { meta, c } = piezasDe(p.cfg)
+    assert.equal(c.lado, id[7] === 'i' ? 'izquierda' : 'derecha')
+    cerca(meta.chaise.pieza, id.endsWith('120') ? 1.2 : 1.0)
+    assert.equal(meta.asientos.length, 1)
+  }
+})

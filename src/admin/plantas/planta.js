@@ -22,7 +22,10 @@ export const PRESETS = [
   { id: 'loveseat', nombre: 'Loveseat 1.90', cfg: { ...ESTANDAR.sofa, largo: 1.9 } },
   { id: 'sofa', nombre: 'Sofá 2.40', cfg: { ...ESTANDAR.sofa, largo: 2.4 } },
   { id: 'gran', nombre: 'Gran sofá 2.90', cfg: { ...ESTANDAR.sofa, largo: 2.9 } },
-  { id: 'chaise', nombre: 'Chaise lounge 3.10 × 1.80', cfg: { ...ESTANDAR.chaise } },
+  { id: 'chaise-i100', nombre: 'Chaise izquierda 1.00 · 3.10 × 1.80', cfg: { ...ESTANDAR.chaise, lado: 'izquierda', anchoChaise: 1.0 } },
+  { id: 'chaise-d100', nombre: 'Chaise derecha 1.00 · 3.10 × 1.80', cfg: { ...ESTANDAR.chaise, lado: 'derecha', anchoChaise: 1.0 } },
+  { id: 'chaise-i120', nombre: 'Chaise izquierda 1.20 · 3.10 × 1.80', cfg: { ...ESTANDAR.chaise, lado: 'izquierda', anchoChaise: 1.2 } },
+  { id: 'chaise-d120', nombre: 'Chaise derecha 1.20 · 3.10 × 1.80', cfg: { ...ESTANDAR.chaise, lado: 'derecha', anchoChaise: 1.2 } },
   { id: 'escuadra', nombre: 'Escuadra 3.50 × 3.50', cfg: { ...ESTANDAR.escuadra } },
 ]
 
