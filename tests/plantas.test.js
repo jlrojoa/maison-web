@@ -39,6 +39,14 @@ test('chaise: el respaldo del chaise mide lo mismo que el chaise (alineado), de 
   }
 })
 
+test('chaise estándar: chaise a la izquierda y un solo asiento (con su respaldo) a la derecha', () => {
+  const { meta, c } = piezasDe({ tipo: 'chaise', largo: 3.1, fondoTotal: 1.8 })
+  assert.equal(c.lado, 'izquierda'); assert.equal(meta.asientos.length, 1); assert.equal(meta.respaldos.length, 1)
+  assert.ok(meta.asientos[0].x >= meta.chaise.x + meta.chaise.w) // a la derecha del chaise
+  cerca(meta.asientos[0].w, meta.respaldos[0].w)
+  assert.equal(piezasDe({ tipo: 'chaise', largo: 3.1, fondoTotal: 1.8, asientos: 2 }).meta.asientos.length, 2) // se puede cambiar
+})
+
 test('chaise con ancho de 1.20 en el lado derecho', () => {
   const { meta, c } = piezasDe({ tipo: 'chaise', largo: 3.1, fondoTotal: 1.8, lado: 'derecha', anchoChaise: 1.2 })
   assert.equal(c.anchoChaise, 1.2); assert.equal(c.lado, 'derecha')

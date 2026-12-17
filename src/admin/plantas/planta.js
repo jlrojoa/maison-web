@@ -63,7 +63,8 @@ export function normalizar(cfg = {}) {
   else { x0 = ESPALDAR + FRANJA + 0.02; x1 = largo - grosorBrazo }
   // ancho del tramo recto (donde van los asientos del sofá)
   const tramo = tipo === 'sofa' ? x1 - x0 : Math.max(0.3, x1 - x0 - anchoChaise)
-  const asientos = entero(cfg.asientos, asientosEstandar(tramo))
+  // Estándar: el chaise lleva un solo asiento a su lado (el resto del sofá, en una pieza); los demás, uno por cada ~0.85 m.
+  const asientos = entero(cfg.asientos, tipo === 'chaise' ? 1 : asientosEstandar(tramo))
   const respaldos = entero(cfg.respaldos, asientos)
   return {
     tipo, largo, fondo, fondoTotal, lado, anchoChaise, brazoIzq, brazoDer, grosorBrazo, asientos, respaldos,
