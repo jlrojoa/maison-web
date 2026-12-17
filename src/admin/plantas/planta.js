@@ -182,7 +182,7 @@ export function piezasDe(cfg) {
       if (!c.brazoFinal && n === 2) {                  // sin brazo al final: la raya cae donde termina el último cojín del lado izquierdo
         const yc = Math.min(finMarco, y1 - 0.3)
         const mid = (y0 + yc - 0.01) / 2                     // y otra raya a la altura donde se parte el cojín lateral
-        partes.push(rect(xi, y0, wC, mid - y0 - GAP / 2, 0.04), rect(xi, mid + GAP / 2, wC, yc - mid - GAP, 0.04), rect(xi, yc + GAP / 2, wC, y1 - yc - GAP / 2, 0.04))
+        partes.push(rect(xi, y0, wC, mid - y0 - GAP / 2, 0.04), rect(xi, mid + GAP / 2, wC, yc - mid - GAP, 0.04), rect(0.02, yc + GAP / 2, wC + xi - 0.02, y1 - yc - GAP / 2, 0.04))  // la isla cubre todo el fondo, hasta el borde del mueble
       } else {
         const h = (y1 - y0 - GAP * (n - 1)) / n
         for (let k = 0; k < n; k++) partes.push(rect(xi, y0 + k * (h + GAP), wC, h, 0.04))
