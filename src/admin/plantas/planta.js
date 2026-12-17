@@ -178,14 +178,22 @@ export function piezasDe(cfg) {
     const yFin = c.brazoFinal ? c.fondoTotal - a : c.fondoTotal                       // brazo horizontal al final de la chaise
     if (c.brazoFinal) partes.push(caja(0, yFin, xe0 + c.anchoChaise, a))
     {                                                                              // chaise larga: uno o varios cojines
-      const y0 = c.fondo - 0.012, y1 = yFin - 0.02 + (c.brazoFinal ? 0.02 : 0), n = c.asientosChaise
-      const h = (y1 - y0 - GAP * (n - 1)) / n
-      for (let k = 0; k < n; k++) partes.push(rect(xi, y0 + k * (h + GAP), c.anchoChaise + FRANJA + 0.02, h, 0.04))
+      const y0 = c.fondo - 0.012, y1 = yFin - 0.02 + (c.brazoFinal ? 0.02 : 0), n = c.asientosChaise, wC = c.anchoChaise + FRANJA + 0.02
+      if (!c.brazoFinal && n === 2) {                  // sin brazo al final: la raya cae donde termina el último cojín del lado izquierdo
+        const yc = Math.min(finMarco, y1 - 0.3)
+        partes.push(rect(xi, y0, wC, yc - y0 - GAP / 2, 0.04), rect(xi, yc + GAP / 2, wC, y1 - yc - GAP / 2, 0.04))
+      } else {
+        const h = (y1 - y0 - GAP * (n - 1)) / n
+        for (let k = 0; k < n; k++) partes.push(rect(xi, y0 + k * (h + GAP), wC, h, 0.04))
+      }
     }
     partes.push(rect(xi, yAsiento, c.anchoChaise + FRANJA + 0.02, hAsiento(c.fondo), 0.04))       // asiento del esquinero
     partes.push(rect(xi, e, c.anchoChaise + FRANJA + 0.02, cr))                     // respaldo del esquinero (llega hasta el marco)
     partes.push(rect(xi, yAsiento, FRANJA, hAsiento(c.fondo), 0.03))                // cojín del lado izquierdo (esquinero)
-    partes.push(rect(xi, c.fondo - 0.012, FRANJA, Math.min(finMarco, yFin) - c.fondo - 0.01, 0.03)) // cojín del lado izquierdo (chaise larga)
+    {                                                                              // cojín del lado izquierdo (chaise larga), en dos piezas para que no sea tan largo
+      const f0 = c.fondo - 0.012, f1 = Math.min(finMarco, yFin) - 0.01, mid = (f0 + f1) / 2
+      partes.push(rect(xi, f0, FRANJA, mid - f0 - GAP / 2, 0.03), rect(xi, mid + GAP / 2, FRANJA, f1 - mid - GAP / 2, 0.03))
+    }
     const xs0 = xe0 + c.anchoChaise + GAP, xs1 = c.largo - a - 0.02
     tramo(xs0, xs1)
     cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)), cotaV(-0.16, 0, c.fondoTotal, num(c.fondoTotal), 'i'), cotaV(c.largo + 0.16, 0, c.fondo, num(c.fondo), 'd'))
