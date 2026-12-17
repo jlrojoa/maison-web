@@ -128,8 +128,18 @@ export default function VentaEditor() {
         id: venta?.id, adminEmail, cotizacionId: venta?.cotizacion_id ?? null, proyecto, cliente, clienteId, ajustes, lineas: lineasValidas,
         fechaVenta, fechaEntrega, notasProduccion, notasInternas, estado,
       })
+      const nueva = !venta?.id
       setVenta({ ...venta, ...guardada }); setSucio(false)
-      mostrar(`Venta ${folioVenta(guardada)} guardada.`)
+      // Una venta capturada a mano se manda sola a Producción (Maestro) la primera vez que se guarda, igual que las de Veka y Min.
+      // Las que nacen de una cotización ya se mandaron al pasarla a Pedido. Si falla, queda el botón "Enviar al Maestro".
+      let envio = ''
+      if (nueva && guardada.estado !== 'cancelada') {
+        try {
+          const r = await enviarVentaAlMaestro(guardada.id)
+          envio = r.error ? ` No se pudo enviar a Producción (${r.error}): usa "Enviar al Maestro".` : r.omitido ? ' El envío a Producción está apagado.' : ' Enviada a Producción.'
+        } catch { envio = ' No se pudo enviar a Producción: usa "Enviar al Maestro".' }
+      }
+      mostrar(`Venta ${folioVenta(guardada)} guardada.${envio}`, envio.includes('No se pudo'))
       if (!id) navigate(`/admin/ventas/${guardada.id}`, { replace: true })
       else setLineas(lineasValidas)
     } catch (err) { mostrar(`No se pudo guardar: ${err.message}`, true) } finally { setOcupado(null) }
