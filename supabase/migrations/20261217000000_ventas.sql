@@ -1,4 +1,3 @@
--- ESTADO: SIN APLICAR (solo se aplica cuando la dueña diga "aplícalo").
 --
 -- Ventas (primer paso del ERP de Brendell). Una venta es un pedido confirmado: nace de una cotización (botón
 -- "Convertir en venta") o se captura a mano, y se puede editar: quitar o sumar muebles, cambiar tela, tono y color.
