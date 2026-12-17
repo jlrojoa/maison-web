@@ -67,7 +67,7 @@ export function normalizar(cfg = {}) {
   const asientos = entero(cfg.asientos, tipo === 'chaise' ? 1 : asientosEstandar(tramo))
   const respaldos = entero(cfg.respaldos, asientos)
   return {
-    tipo, largo, fondo, fondoTotal, lado, anchoChaise, brazoIzq, brazoDer, brazoFinal: cfg.brazoFinal ?? (tipo === 'escuadra'), asientosChaise: entero(cfg.asientosChaise, tipo === 'escuadra' ? 2 : 1), grosorBrazo, asientos, respaldos,
+    tipo, largo, fondo, fondoTotal, lado, anchoChaise, brazoIzq, brazoDer, brazoFinal: cfg.brazoFinal ?? (tipo !== 'sofa'), asientosChaise: entero(cfg.asientosChaise, tipo === 'escuadra' ? 2 : 1), grosorBrazo, asientos, respaldos,
     cotas: cfg.cotas !== false, x0, x1, tramo,
   }
 }
@@ -131,17 +131,33 @@ export function piezasDe(cfg) {
     // la parte que sale por delante del brazo ocupa todo el ancho de la pieza.
     const izq = c.lado === 'izquierda', W = c.anchoChaise
     alto = c.fondoTotal
-    if (c.brazoIzq) partes.push(caja(0, 0, a, c.fondo))   // los dos brazos miden lo mismo (el fondo); el chaise sale por delante
-    if (c.brazoDer) partes.push(caja(c.largo - a, 0, a, c.fondo))
-    partes.push(caja(c.x0, 0, c.x1 - c.x0, e))
-    const aC = (izq ? c.brazoIzq : c.brazoDer) ? a : 0        // brazo del lado del chaise
     const pieza0 = izq ? 0 : c.largo - W, pieza1 = izq ? W : c.largo
-    const ux0 = izq ? aC + 0.02 : pieza0, ux1 = izq ? pieza1 : pieza1 - aC - 0.02   // zona junto al brazo
-    const lx0 = izq ? 0.02 : pieza0, lx1 = izq ? pieza1 : pieza1 - 0.02            // zona que sale por delante
-    partes.push(rect(ux0, e, ux1 - ux0, cr))                                       // respaldo del chaise
-    const yF = c.fondo - 0.012, yT = c.fondoTotal - 0.02
-    partes.push(elle([[ux0, yAsiento], [ux1, yAsiento], [ux1, yF], [lx1, yF], [lx1, yT], [lx0, yT], [lx0, yF], [ux0, yF]], 0.04)) // asiento del chaise
-    meta.chaise = { x: ux0, w: ux1 - ux0, pieza: W }
+    const conFin = c.brazoFinal
+    // Con "brazo al final": el respaldo continúa por el lado de la chaise (marco delgado) y un brazo horizontal la cierra.
+    if (c.brazoIzq && !(conFin && izq)) partes.push(caja(0, 0, a, c.fondo))   // el otro brazo mide el fondo; el chaise sale por delante
+    if (c.brazoDer && !(conFin && !izq)) partes.push(caja(c.largo - a, 0, a, c.fondo))
+    if (conFin) {
+      partes.push(caja(izq ? 0 : c.x0, 0, izq ? c.x1 : c.largo - c.x0, e))                 // respaldo continuo
+      partes.push(caja(izq ? 0 : c.largo - e, 0, e, c.fondoTotal))                   // marco del lado de la chaise
+      partes.push(caja(pieza0, c.fondoTotal - a, W, a))                              // brazo horizontal al final
+      const ux0 = izq ? e + 0.02 : pieza0, ux1 = izq ? pieza1 : pieza1 - e - 0.02
+      const y0 = yAsiento, y1 = c.fondoTotal - a - 0.02, n = c.asientosChaise
+      const h = (y1 - y0 - GAP * (n - 1)) / n
+      partes.push(rect(ux0, e, ux1 - ux0, cr))                                       // respaldo del chaise
+      for (let k = 0; k < n; k++) partes.push(rect(ux0, y0 + k * (h + GAP), ux1 - ux0, h, 0.04))
+      meta.chaise = { x: ux0, w: ux1 - ux0, pieza: W }
+    } else {
+      partes.push(caja(c.x0, 0, c.x1 - c.x0, e))
+      // La pieza del chaise mide `anchoChaise` en total, brazo incluido: el cojín junto al brazo es más angosto y
+      // la parte que sale por delante del brazo ocupa todo el ancho de la pieza.
+      const aC = (izq ? c.brazoIzq : c.brazoDer) ? a : 0
+      const ux0 = izq ? aC + 0.02 : pieza0, ux1 = izq ? pieza1 : pieza1 - aC - 0.02   // zona junto al brazo
+      const lx0 = izq ? 0.02 : pieza0, lx1 = izq ? pieza1 : pieza1 - 0.02            // zona que sale por delante
+      partes.push(rect(ux0, e, ux1 - ux0, cr))                                       // respaldo del chaise
+      const yF = c.fondo - 0.012, yT = c.fondoTotal - 0.02
+      partes.push(elle([[ux0, yAsiento], [ux1, yAsiento], [ux1, yF], [lx1, yF], [lx1, yT], [lx0, yT], [lx0, yF], [ux0, yF]], 0.04)) // asiento del chaise
+      meta.chaise = { x: ux0, w: ux1 - ux0, pieza: W }
+    }
     const xs0 = izq ? pieza1 + GAP : c.x0 + 0.02
     const xs1 = izq ? c.x1 - 0.02 : pieza0 - GAP
     tramo(xs0, xs1)

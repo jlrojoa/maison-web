@@ -31,7 +31,7 @@ test('asientos y respaldos pueden ser distintos en número', () => {
 
 test('chaise: el respaldo del chaise mide lo mismo que el chaise (alineado), de cualquier lado', () => {
   for (const lado of ['izquierda', 'derecha']) {
-    const { meta, c } = piezasDe({ tipo: 'chaise', largo: 3.1, fondoTotal: 1.8, lado })
+    const { meta, c } = piezasDe({ tipo: 'chaise', largo: 3.1, fondoTotal: 1.8, lado, brazoFinal: false })
     cerca(meta.chaise.pieza, c.anchoChaise)            // el ancho de la pieza incluye el brazo
     cerca(meta.chaise.w, c.anchoChaise - c.grosorBrazo - 0.02, 0.001) // el cojín junto al brazo es más angosto
     // la pieza del chaise, el brazo del otro lado y los asientos del sofá llenan el largo total
@@ -87,4 +87,15 @@ test('escuadra: la chaise va en 2 cojines por estándar y se puede cambiar', () 
   assert.equal(normalizar({ tipo: 'escuadra' }).asientosChaise, 2)
   assert.equal(normalizar({ tipo: 'escuadra', asientosChaise: 1 }).asientosChaise, 1)
   assert.equal(normalizar({ tipo: 'chaise' }).asientosChaise, 1)
+})
+
+test('chaise con brazo al final: el cojín queda entre el marco y el borde de la pieza, y el brazo horizontal cierra', () => {
+  for (const lado of ['izquierda', 'derecha']) {
+    const { meta, c } = piezasDe({ tipo: 'chaise', largo: 3.1, fondoTotal: 1.8, lado })
+    assert.equal(c.brazoFinal, true)
+    cerca(meta.chaise.pieza, c.anchoChaise)
+    cerca(meta.chaise.w, c.anchoChaise - 0.09 - 0.02, 0.001) // la pieza menos el marco delgado del respaldo
+    const total = suma(meta.asientos) + 0.012 * meta.asientos.length + meta.chaise.pieza + c.grosorBrazo + 0.02
+    cerca(total, c.largo, 0.02)
+  }
 })

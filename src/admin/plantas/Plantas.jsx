@@ -103,7 +103,7 @@ export default function Plantas() {
                 </Campo>
               )}
               <Campo label="Grosor del brazo (m)" hint="Estándar 0.20"><Num valor={cfg.grosorBrazo} onChange={(v) => set('grosorBrazo', v)} placeholder="0.20" /></Campo>
-              {esEscuadra && (
+              {!esSofa && (
                 <Campo label="Brazo al final de la chaise" hint="Brazo horizontal que cierra la chaise">
                   <label className="cz-check"><input type="checkbox" checked={c.brazoFinal} onChange={(e) => set('brazoFinal', e.target.checked)} /> Con brazo al final</label>
                 </Campo>
