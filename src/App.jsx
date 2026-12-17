@@ -42,6 +42,8 @@ const Cotizaciones = lazy(() => import('./admin/cotizaciones/Cotizaciones'))
 const CotizacionEditor = lazy(() => import('./admin/cotizaciones/CotizacionEditor'))
 const ClientesCotizacion = lazy(() => import('./admin/cotizaciones/Clientes'))
 const AjustesCotizacion = lazy(() => import('./admin/cotizaciones/AjustesCotizacion'))
+const Ventas = lazy(() => import('./admin/ventas/Ventas'))
+const VentaEditor = lazy(() => import('./admin/ventas/VentaEditor'))
 const Plantas = lazy(() => import('./admin/plantas/Plantas'))
 
 function AdminFallback() {
@@ -97,6 +99,9 @@ export default function App() {
             <Route path="sales/campanas" element={<Suspense fallback={<AdminFallback />}><SalesCampanas /></Suspense>} />
             <Route path="leads" element={<Navigate to="/admin/sales/prospectos" replace />} />
             <Route path="distribuidores" element={<Suspense fallback={<AdminFallback />}><AdminDistribuidores /></Suspense>} />
+            <Route path="ventas" element={<Suspense fallback={<AdminFallback />}><Ventas /></Suspense>} />
+            <Route path="ventas/nueva" element={<Suspense fallback={<AdminFallback />}><VentaEditor /></Suspense>} />
+            <Route path="ventas/:id" element={<Suspense fallback={<AdminFallback />}><VentaEditor /></Suspense>} />
             <Route path="plantas" element={<Suspense fallback={<AdminFallback />}><Plantas /></Suspense>} />
             <Route path="cotizaciones" element={<Suspense fallback={<AdminFallback />}><Cotizaciones /></Suspense>} />
             <Route path="cotizaciones/nueva" element={<Suspense fallback={<AdminFallback />}><CotizacionEditor /></Suspense>} />

@@ -49,6 +49,16 @@ export default function AdminLayout() {
         </div>
 
         <div className="adm-nav-section">
+          <div className="adm-nav-label">VENTAS</div>
+          <NavLink to="/admin/ventas" end className={({ isActive }) => `adm-nav-item ${isActive ? 'adm-active' : ''}`}>
+            <span className="adm-nav-icon">🧾</span> Ventas
+          </NavLink>
+          <NavLink to="/admin/ventas/nueva" className={({ isActive }) => `adm-nav-item ${isActive ? 'adm-active' : ''}`}>
+            <span className="adm-nav-icon">＋</span> Nueva venta
+          </NavLink>
+        </div>
+
+        <div className="adm-nav-section">
           <div className="adm-nav-label">DIBUJOS</div>
           <NavLink to="/admin/plantas" className={({ isActive }) => `adm-nav-item ${isActive ? 'adm-active' : ''}`}>
             <span className="adm-nav-icon">📐</span> Vistas de planta

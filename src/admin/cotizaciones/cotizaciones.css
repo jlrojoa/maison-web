@@ -60,3 +60,6 @@
   .cz-side { position: static; order: -1; }
   .cz-visuales { grid-template-columns: 1fr; }
 }
+
+/* Panel para agregar una tela o color al catálogo desde una línea */
+.cz-nueva-tela { border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #f8fafc; }

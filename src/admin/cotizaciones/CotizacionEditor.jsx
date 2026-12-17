@@ -14,6 +14,7 @@ import {
 } from './api'
 import { fmtMx, num, totales } from './calc'
 import { sinOrientacion } from './orientacion'
+import { convertirEnVenta, ventaDeCotizacion } from '../ventas/api'
 import { abrirBlob, abrirPestanaEspera, descargarBlob } from '../../pages/configurador/cotizacionPdf/pdfActions'
 import './cotizaciones.css'
 
@@ -158,6 +159,16 @@ export default function CotizacionEditor() {
   const cambiarStatus = async (status) => {
     if (!cot?.id || status === cot.status) return
     try { const n = await cambiarEstado(cot, status); setCot(c => ({ ...c, ...n })); mostrar(`Estado: ${ESTADOS.find(e => e.key === status)?.label}.`) } catch (err) { mostrar(err.message, true) }
+  }
+  const convertir = async () => {
+    try {
+      const previa = await ventaDeCotizacion(cot.id)
+      if (previa) { if (window.confirm(`Esta cotización ya se convirtió en la venta V-${previa.folio}. ¿Abrirla?`)) navigate(`/admin/ventas/${previa.id}`); return }
+      if (sucio && !window.confirm('Tienes cambios sin guardar en la cotización. La venta se creará con lo ÚLTIMO GUARDADO. ¿Continuar?')) return
+      if (!window.confirm(`¿Convertir la cotización ${folioDe(cot)} en venta? Se crea una copia editable y la cotización queda como Pedido.`)) return
+      const v = await convertirEnVenta(cot.id, adminEmail)
+      navigate(`/admin/ventas/${v.id}`)
+    } catch (err) { mostrar(`No se pudo convertir en venta: ${err.message}`, true) }
   }
   const duplicar = async () => {
     try { const n = await duplicarCotizacion(cot.id, adminEmail, fijos); mostrar('Copia creada como borrador.'); navigate(`/admin/cotizaciones/${n.id}`) } catch (err) { mostrar(err.message, true) }
@@ -313,7 +324,10 @@ export default function CotizacionEditor() {
                   </select>
                   {cot.vence_at && <div className="adm-form-hint">Vence el {new Date(cot.vence_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' })}</div>}
                 </Campo>
-                <div className="cz-fila-botones">
+                {cot.status !== 'borrador' && cot.status !== 'rechazada' && (
+                  <button type="button" className="adm-btn adm-btn-dark" style={{ width: '100%', marginTop: 12 }} disabled={!!ocupado} onClick={convertir}>Convertir en venta</button>
+                )}
+                <div className="cz-fila-botones" style={{ marginTop: 10 }}>
                   <button type="button" className="adm-btn-sm" onClick={duplicar}>Duplicar</button>
                   <button type="button" className="adm-btn-sm cz-peligro" onClick={eliminar}>Eliminar</button>
                 </div>

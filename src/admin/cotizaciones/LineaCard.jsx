@@ -5,7 +5,8 @@
 // línea lleva su foto, su isométrico con medidas, la tela en recuadro y un
 // campo para requisitos especiales del cliente.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { precioDeLista, useDetalleProducto } from './useCatalogo'
+import { GRADOS, precioDeLista, useDetalleProducto } from './useCatalogo'
+import { agregarTelaOColor, listarGrados } from './telasAdmin'
 import { uploadProductoImage } from '../catalogo/ProductoImageUpload'
 import { fmtMx, medidasDeTexto, num, precioNeto, totalLinea } from './calc'
 import { debeEspejar, opcionesOrientacion, requiereOrientacion } from './orientacion'
@@ -34,6 +35,73 @@ function SubirImagen({ onUrl, disabled, texto = 'Subir otra imagen' }) {
       <input ref={ref} type="file" accept="image/*" hidden onChange={e => subir(e.target.files?.[0])} />
       <button type="button" className="adm-btn-sm" disabled={disabled || subiendo} onClick={() => ref.current?.click()}>{subiendo ? 'Subiendo…' : texto}</button>
     </>
+  )
+}
+
+// Agrega una tela o un color al catálogo (mismas tablas que el configurador) y lo deja elegido en la línea.
+function AgregarTela({ cat, telaActual, onListo }) {
+  const [abierto, setAbierto] = useState(false)
+  const [grados, setGrados] = useState([])
+  const [telaId, setTelaId] = useState('')
+  const [nombre, setNombre] = useState('')
+  const [grado, setGrado] = useState('')
+  const [otroGrado, setOtroGrado] = useState('')
+  const [color, setColor] = useState('')
+  const [hex, setHex] = useState('#cccccc')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState(null)
+
+  const abrir = async () => {
+    setAbierto(true); setError(null)
+    setTelaId(telaActual?.id ?? '')
+    if (!grados.length) { try { setGrados(await listarGrados()) } catch { /* se usan los de siempre */ } }
+  }
+  const guardar = async () => {
+    setGuardando(true); setError(null)
+    try {
+      const g = grado === '__otro' ? otroGrado : grado
+      const r = await agregarTelaOColor({ telaId: telaId || null, telaNombre: nombre, grado: g, colorNombre: color, hex })
+      const telas = await cat.recargarTelas()
+      const t = telas.find(x => x.id === r.tela.id)
+      if (t) onListo(t, r.color.nombre)
+      setAbierto(false); setColor(''); setNombre(''); setGrado(''); setOtroGrado('')
+    } catch (err) { setError(err.message) } finally { setGuardando(false) }
+  }
+  if (!abierto) return <button type="button" className="adm-btn-sm" style={{ marginBottom: 10 }} onClick={abrir}>+ Agregar tela o color al catálogo</button>
+  const lista = grados.length ? grados.map(g => g.codigo) : GRADOS
+  return (
+    <div className="cz-nueva-tela">
+      <div className="adm-label">Agregar al catálogo de telas</div>
+      <div className="adm-field-row">
+        <Campo label="Tela">
+          <select className="adm-select" style={{ width: '100%', minWidth: 0 }} value={telaId} onChange={e => setTelaId(e.target.value)}>
+            <option value="">Nueva tela (catálogo)…</option>
+            {cat.telas.map(t => <option key={t.id} value={t.id}>{t.nombre} ({t.grado})</option>)}
+          </select>
+        </Campo>
+        {!telaId && <Campo label="Nombre de la tela"><input className="adm-input" style={{ width: '100%' }} value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ej. Nantes" /></Campo>}
+        {!telaId && (
+          <Campo label="Categoría">
+            <select className="adm-select" style={{ width: '100%', minWidth: 0 }} value={grado} onChange={e => setGrado(e.target.value)}>
+              <option value="">Elige…</option>
+              {lista.map(g => <option key={g} value={g}>{g}</option>)}
+              <option value="__otro">Otra categoría…</option>
+            </select>
+            {grado === '__otro' && <input className="adm-input" style={{ width: '100%', marginTop: 6 }} value={otroGrado} onChange={e => setOtroGrado(e.target.value)} placeholder="Ej. H" maxLength={4} />}
+          </Campo>
+        )}
+      </div>
+      <div className="adm-field-row">
+        <Campo label="Color"><input className="adm-input" style={{ width: '100%' }} value={color} onChange={e => setColor(e.target.value)} placeholder="Ej. Beige" /></Campo>
+        <Campo label="Tono (para el recuadro)"><input type="color" value={hex} onChange={e => setHex(e.target.value)} style={{ width: 56, height: 34, border: '1px solid #ddd', borderRadius: 6, background: '#fff' }} /></Campo>
+      </div>
+      {error && <div className="cz-aviso cz-aviso-error" role="alert">{error}</div>}
+      <div className="cz-fila-botones">
+        <button type="button" className="adm-btn adm-btn-dark" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar y usar'}</button>
+        <button type="button" className="adm-btn" disabled={guardando} onClick={() => setAbierto(false)}>Cancelar</button>
+      </div>
+      <div className="adm-form-hint">Queda guardada en el catálogo de telas y aparece en todo el sitio. Si es una categoría nueva, su precio de lista no existe: captura el precio a mano.</div>
+    </div>
   )
 }
 
@@ -158,7 +226,7 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
                   if (t) elegirTela(t); else onChange({ tela_catalogo: '', tela_grado: '', tela_color: '', precio_lista: '' })
                 }}>
                   <option value="">{!tela && l.tela_catalogo ? `${l.tela_catalogo} (${l.tela_grado})` : 'Sin tela'}</option>
-                  {['AA', 'A', 'B', 'C'].map(g => cat.telas.some(t => t.grado === g) && (
+                  {[...GRADOS, ...[...new Set(cat.telas.map(t => t.grado))].filter(g => !GRADOS.includes(g)).sort()].map(g => cat.telas.some(t => t.grado === g) && (
                     <optgroup key={g} label={`Categoría ${g}`}>{cat.telas.filter(t => t.grado === g).map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}</optgroup>
                   ))}
                 </select>
@@ -174,6 +242,7 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
                 {l.tela_color ? <div className="adm-form-hint">{l.tela_catalogo} · {l.tela_color}</div> : null}
               </Campo>
             </div>
+            {!disabled && <AgregarTela cat={cat} telaActual={tela} onListo={(t, c) => elegirTela(t, c)} />}
           </>
         )}
 
