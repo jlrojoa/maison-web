@@ -149,19 +149,21 @@ export function piezasDe(cfg) {
       cotaV(izq ? -0.16 : c.largo + 0.16, 0, c.fondoTotal, num(c.fondoTotal), izq ? 'i' : 'd'),
       cotaV(izq ? c.largo + 0.16 : -0.16, 0, c.fondo, num(c.fondo), izq ? 'd' : 'i'))
   } else {
-    // Escuadra: marco y cojines delgados del lado izquierdo, esquinero, chaise larga (pieza izquierda) y pieza derecha.
+    // Escuadra (dibujo de referencia): el respaldo da la vuelta y baja por el lado izquierdo como un marco delgado que
+    // termina antes del final de la chaise; encima van dos cojines delgados. Brazo derecho corto.
     alto = c.fondoTotal
-    const xi = a, xf = xi + FRANJA            // franja de cojines del brazo izquierdo
-    const xe0 = xf + 0.02, xe1 = xe0 + c.anchoChaise - 0.0 // esquinero y chaise
-    partes.push(caja(0, 0, a, c.fondo))                                             // brazo izquierdo (corto, igual al derecho)
-    partes.push(caja(xi, 0, c.largo - xi - a, e))                                   // cuerpo del respaldo
+    const xi = ESPALDAR, xf = xi + FRANJA                    // franja de cojines del lado izquierdo
+    const xe0 = xf + 0.02                                    // esquinero y chaise
+    const finMarco = Math.max(c.fondo + 0.3, c.fondoTotal - (c.fondo - 0.07))  // el marco no llega al final de la chaise
+    partes.push(caja(0, 0, c.largo - a, e))                                         // respaldo continuo (esquina incluida)
+    partes.push(caja(0, 0, ESPALDAR, finMarco))                                     // marco izquierdo
     partes.push(caja(c.largo - a, 0, a, c.fondo))                                   // brazo derecho
-    partes.push(rect(xe0, e, c.anchoChaise, cr))                                    // respaldo del esquinero
-    partes.push(rect(xi + 0.02, yAsiento, FRANJA, hAsiento(c.fondo), 0.03))         // cojín del brazo izquierdo (esquinero)
-    partes.push(rect(xi + 0.02, c.fondo - 0.012, FRANJA, c.fondoTotal - c.fondo - 0.02 + 0.012, 0.03)) // cojín del brazo izquierdo (chaise larga)
     meta.franjas = 2; meta.chaise = { x: xe0, w: c.anchoChaise }
-    partes.push(rect(xe0, yAsiento, c.anchoChaise, hAsiento(c.fondo), 0.04))       // asiento del esquinero
-    partes.push(rect(xe0, c.fondo - 0.012, c.anchoChaise, c.fondoTotal - c.fondo - 0.02 + 0.012, 0.04)) // chaise larga
+    partes.push(rect(xi, c.fondo - 0.012, c.anchoChaise + FRANJA + 0.02, c.fondoTotal - c.fondo - 0.02 + 0.012, 0.04)) // chaise larga (asiento)
+    partes.push(rect(xi, yAsiento, c.anchoChaise + FRANJA + 0.02, hAsiento(c.fondo), 0.04))       // asiento del esquinero
+    partes.push(rect(xi, e, c.anchoChaise + FRANJA + 0.02, cr))                     // respaldo del esquinero (llega hasta el marco)
+    partes.push(rect(xi, yAsiento, FRANJA, hAsiento(c.fondo), 0.03))                // cojín del lado izquierdo (esquinero)
+    partes.push(rect(xi, c.fondo - 0.012, FRANJA, finMarco - c.fondo - 0.01, 0.03)) // cojín del lado izquierdo (chaise larga)
     const xs0 = xe0 + c.anchoChaise + GAP, xs1 = c.largo - a - 0.02
     tramo(xs0, xs1)
     cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)), cotaV(-0.16, 0, c.fondoTotal, num(c.fondoTotal), 'i'), cotaV(c.largo + 0.16, 0, c.fondo, num(c.fondo), 'd'))
