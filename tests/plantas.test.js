@@ -82,3 +82,9 @@ test('reparto: piezas iguales que llenan el tramo', () => {
   const r = reparto(0, 2, 4)
   assert.equal(r.length, 4); cerca(suma(r) + 0.012 * 3, 2, 0.001)
 })
+
+test('escuadra: la chaise va en 2 cojines por estándar y se puede cambiar', () => {
+  assert.equal(normalizar({ tipo: 'escuadra' }).asientosChaise, 2)
+  assert.equal(normalizar({ tipo: 'escuadra', asientosChaise: 1 }).asientosChaise, 1)
+  assert.equal(normalizar({ tipo: 'chaise' }).asientosChaise, 1)
+})

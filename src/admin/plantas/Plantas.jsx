@@ -90,6 +90,7 @@ export default function Plantas() {
             <div className="adm-field-row">
               <Campo label="Asientos del tramo recto" hint={`Estándar: ${normalizar({ ...cfg, asientos: undefined }).asientos}`}><Num valor={cfg.asientos} onChange={(v) => set('asientos', v)} placeholder={String(normalizar({ ...cfg, asientos: undefined }).asientos)} step={1} min={1} /></Campo>
               <Campo label="Respaldos del tramo recto" hint="Vacío = uno por asiento"><Num valor={cfg.respaldos} onChange={(v) => set('respaldos', v)} placeholder={String(c.asientos)} step={1} min={1} /></Campo>
+              {esEscuadra && <Campo label="Asientos de la chaise" hint="Estándar: 2"><Num valor={cfg.asientosChaise} onChange={(v) => set('asientosChaise', v)} placeholder="2" step={1} min={1} /></Campo>}
               {!esSofa && <Campo label="Ancho del chaise (m)" hint="Estándar 1.00"><Num valor={cfg.anchoChaise} onChange={(v) => set('anchoChaise', v)} placeholder="1.00" /></Campo>}
             </div>
 

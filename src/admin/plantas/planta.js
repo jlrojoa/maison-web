@@ -67,7 +67,7 @@ export function normalizar(cfg = {}) {
   const asientos = entero(cfg.asientos, tipo === 'chaise' ? 1 : asientosEstandar(tramo))
   const respaldos = entero(cfg.respaldos, asientos)
   return {
-    tipo, largo, fondo, fondoTotal, lado, anchoChaise, brazoIzq, brazoDer, brazoFinal: cfg.brazoFinal ?? (tipo === 'escuadra'), grosorBrazo, asientos, respaldos,
+    tipo, largo, fondo, fondoTotal, lado, anchoChaise, brazoIzq, brazoDer, brazoFinal: cfg.brazoFinal ?? (tipo === 'escuadra'), asientosChaise: entero(cfg.asientosChaise, tipo === 'escuadra' ? 2 : 1), grosorBrazo, asientos, respaldos,
     cotas: cfg.cotas !== false, x0, x1, tramo,
   }
 }
@@ -161,7 +161,11 @@ export function piezasDe(cfg) {
     meta.franjas = 2; meta.chaise = { x: xe0, w: c.anchoChaise }
     const yFin = c.brazoFinal ? c.fondoTotal - a : c.fondoTotal                       // brazo horizontal al final de la chaise
     if (c.brazoFinal) partes.push(caja(0, yFin, xe0 + c.anchoChaise, a))
-    partes.push(rect(xi, c.fondo - 0.012, c.anchoChaise + FRANJA + 0.02, yFin - c.fondo - 0.02 + 0.012 + (c.brazoFinal ? 0.02 : 0), 0.04)) // chaise larga (asiento)
+    {                                                                              // chaise larga: uno o varios cojines
+      const y0 = c.fondo - 0.012, y1 = yFin - 0.02 + (c.brazoFinal ? 0.02 : 0), n = c.asientosChaise
+      const h = (y1 - y0 - GAP * (n - 1)) / n
+      for (let k = 0; k < n; k++) partes.push(rect(xi, y0 + k * (h + GAP), c.anchoChaise + FRANJA + 0.02, h, 0.04))
+    }
     partes.push(rect(xi, yAsiento, c.anchoChaise + FRANJA + 0.02, hAsiento(c.fondo), 0.04))       // asiento del esquinero
     partes.push(rect(xi, e, c.anchoChaise + FRANJA + 0.02, cr))                     // respaldo del esquinero (llega hasta el marco)
     partes.push(rect(xi, yAsiento, FRANJA, hAsiento(c.fondo), 0.03))                // cojín del lado izquierdo (esquinero)
