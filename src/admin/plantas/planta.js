@@ -133,9 +133,9 @@ export function piezasDe(cfg) {
   } else {
     // Escuadra: marco y cojines delgados del lado izquierdo, esquinero, chaise larga (pieza izquierda) y pieza derecha.
     alto = c.fondoTotal
-    const xi = ESPALDAR, xf = xi + FRANJA            // franja de cojines del brazo izquierdo
+    const xi = a, xf = xi + FRANJA            // franja de cojines del brazo izquierdo
     const xe0 = xf + 0.02, xe1 = xe0 + c.anchoChaise - 0.0 // esquinero y chaise
-    partes.push(caja(0, 0, ESPALDAR, c.fondoTotal - 0.3))                        // marco del lado izquierdo
+    partes.push(caja(0, 0, a, c.fondo))                                             // brazo izquierdo (corto, igual al derecho)
     partes.push(caja(xi, 0, c.largo - xi - a, e))                                   // cuerpo del respaldo
     partes.push(caja(c.largo - a, 0, a, c.fondo))                                   // brazo derecho
     partes.push(rect(xe0, e, c.anchoChaise, cr))                                    // respaldo del esquinero
