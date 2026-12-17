@@ -106,3 +106,14 @@ export async function borrarVenta(id) {
 }
 
 export { num }
+
+// Manda la venta al Maestro (Producción). Se manda una sola vez: el Maestro no duplica el mismo folio.
+// Devuelve { ok } | { omitido: true } (envío apagado: faltan las claves) | { error }.
+export async function enviarVentaAlMaestro(id) {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) return { error: 'Tu sesión venció. Entra de nuevo.' }
+  const r = await fetch('/api/pedido-al-maestro', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ id, tipo: 'venta' }) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) return { error: j.error || `Error ${r.status}` }
+  return j
+}

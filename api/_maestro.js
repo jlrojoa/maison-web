@@ -13,7 +13,7 @@ function parseTextil(t) {
   return m ? { catalogo: m[1], grado: m[2], color: m[3] } : { catalogo: t ?? '', grado: '', color: '' }
 }
 
-export function aPedidoMaestro(cot) {
+export function aPedidoMaestro(cot, { externoId, canal } = {}) {
   const c = cot.cliente_datos ?? {}
   const aj = cot.ajustes ?? {}
   const items = [...(cot.items ?? [])].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
@@ -30,12 +30,12 @@ export function aPedidoMaestro(cot) {
   const cliente = txt(c.nombre) ?? txt(cot.cliente_nombre) ?? txt(c.empresa) ?? txt(cot.nombre_proyecto) ?? `Cotización BR-${folio}`
   return {
     origen: 'brendell',
-    externo_id: `BR-${folio}`,
+    externo_id: externoId ?? `BR-${folio}`,
     cliente,
     telefono: txt(c.telefono) ?? txt(cot.cliente_telefono),
     email: txt(c.email) ?? txt(cot.cliente_email),
     direccion: txt(c.direccion),
-    canal: cot.origen === 'admin' ? 'Cotizador (venta directa)' : 'Distribuidor',
+    canal: canal ?? (cot.origen === 'admin' ? 'Cotizador (venta directa)' : 'Distribuidor'),
     subtotal: r2(cot.subtotal),
     descuento: r2(cot.descuento),
     iva: r2(cot.iva),
@@ -56,13 +56,13 @@ export function aPedidoMaestro(cot) {
   }
 }
 
-export async function enviarAlMaestro(cot, { env = process.env, fetchFn = globalThis.fetch } = {}) {
+export async function enviarAlMaestro(cot, { env = process.env, fetchFn = globalThis.fetch, externoId, canal } = {}) {
   const url = env.MAESTRO_URL, clave = env.MAESTRO_INGEST_SECRET
   if (!url || !clave) return { ok: false, omitido: true }
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ESPERA_MS)
   try {
     const r = await fetchFn(`${String(url).replace(/\/+$/, '')}/api/pedidos`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': clave }, body: JSON.stringify(aPedidoMaestro(cot)), signal: ctl.signal,
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': clave }, body: JSON.stringify(aPedidoMaestro(cot, { externoId, canal })), signal: ctl.signal,
     })
     if (!r.ok) throw new Error(`Maestro respondió ${r.status}: ${(await r.text().catch(() => '')).slice(0, 160)}`)
     return { ok: true }
