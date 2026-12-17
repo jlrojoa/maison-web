@@ -33,7 +33,7 @@ const COJIN_RESPALDO = 0.15
 const FRANJA = 0.15       // cojín delgado del brazo izquierdo en la escuadra
 const GAP = 0.012
 const PX = 280            // píxeles por metro
-const M = { l: 190, t: 95, r: 175, b: 45 }
+const M = { l: 190, t: 95, r: 175, b: 70 }
 const SW = 3
 
 const f2 = (n) => Math.round(n * 100) / 100
@@ -73,6 +73,18 @@ export function normalizar(cfg = {}) {
 }
 
 const rect = (x, y, w, h, r = 0.03) => `<rect x="${m(x)}" y="${m(y)}" width="${m(Math.max(0, w))}" height="${m(Math.max(0, h))}" rx="${m(r)}" ry="${m(r)}" fill="#fff" stroke="#000" stroke-width="${SW}"/>`
+// Polígono con las esquinas redondeadas (para el asiento en L del chaise).
+const elle = (pts, r) => {
+  const n = pts.length
+  const d = pts.map((p, k) => {
+    const a = pts[(k + n - 1) % n], b = pts[(k + 1) % n]
+    const u = (q) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L] }
+    const ua = u(a), ub = u(b), rr = Math.min(r, Math.hypot(a[0] - p[0], a[1] - p[1]) / 2, Math.hypot(b[0] - p[0], b[1] - p[1]) / 2)
+    const p1 = [p[0] + ua[0] * rr, p[1] + ua[1] * rr], p2 = [p[0] + ub[0] * rr, p[1] + ub[1] * rr]
+    return `${k ? 'L' : 'M'}${m(p1[0])} ${m(p1[1])}Q${m(p[0])} ${m(p[1])} ${m(p2[0])} ${m(p2[1])}`
+  }).join('')
+  return `<path d="${d}Z" fill="#fff" stroke="#000" stroke-width="${SW}" stroke-linejoin="round"/>`
+}
 const caja = (x, y, w, h) => `<rect x="${m(x)}" y="${m(y)}" width="${m(Math.max(0, w))}" height="${m(Math.max(0, h))}" fill="#fff" stroke="#000" stroke-width="${SW}"/>`
 const FUENTE = 'font-family="Arial, Helvetica, sans-serif" font-size="25"'
 
@@ -115,19 +127,25 @@ export function piezasDe(cfg) {
     colocar(c.x0 + 0.02, c.x1 - 0.02)
     cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)), cotaV(c.largo + 0.16, 0, c.fondo, num(c.fondo), 'd'))
   } else if (c.tipo === 'chaise') {
-    const izq = c.lado === 'izquierda'
+    // La pieza del chaise mide `anchoChaise` en total, brazo incluido: el cojín junto al brazo es más angosto y
+    // la parte que sale por delante del brazo ocupa todo el ancho de la pieza.
+    const izq = c.lado === 'izquierda', W = c.anchoChaise
     alto = c.fondoTotal
     if (c.brazoIzq) partes.push(caja(0, 0, a, c.fondo))   // los dos brazos miden lo mismo (el fondo); el chaise sale por delante
     if (c.brazoDer) partes.push(caja(c.largo - a, 0, a, c.fondo))
     partes.push(caja(c.x0, 0, c.x1 - c.x0, e))
-    const xc0 = izq ? c.x0 + 0.02 : c.x1 - 0.02 - c.anchoChaise // chaise
-    const xs0 = izq ? xc0 + c.anchoChaise + GAP : c.x0 + 0.02   // tramo recto
-    const xs1 = izq ? c.x1 - 0.02 : xc0 - GAP
-    partes.push(rect(xc0, e, c.anchoChaise, cr))                                           // respaldo del chaise, del mismo ancho
-    partes.push(rect(xc0, yAsiento, c.anchoChaise, hAsiento(c.fondoTotal), 0.04))           // asiento del chaise
-    meta.chaise = { x: xc0, w: c.anchoChaise }
+    const aC = (izq ? c.brazoIzq : c.brazoDer) ? a : 0        // brazo del lado del chaise
+    const pieza0 = izq ? 0 : c.largo - W, pieza1 = izq ? W : c.largo
+    const ux0 = izq ? aC + 0.02 : pieza0, ux1 = izq ? pieza1 : pieza1 - aC - 0.02   // zona junto al brazo
+    const lx0 = izq ? 0.02 : pieza0, lx1 = izq ? pieza1 : pieza1 - 0.02            // zona que sale por delante
+    partes.push(rect(ux0, e, ux1 - ux0, cr))                                       // respaldo del chaise
+    const yF = c.fondo - 0.012, yT = c.fondoTotal - 0.02
+    partes.push(elle([[ux0, yAsiento], [ux1, yAsiento], [ux1, yF], [lx1, yF], [lx1, yT], [lx0, yT], [lx0, yF], [ux0, yF]], 0.04)) // asiento del chaise
+    meta.chaise = { x: ux0, w: ux1 - ux0, pieza: W }
+    const xs0 = izq ? pieza1 + GAP : c.x0 + 0.02
+    const xs1 = izq ? c.x1 - 0.02 : pieza0 - GAP
     tramo(xs0, xs1)
-    cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)),
+    cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)), cotaH(pieza0, pieza1, c.fondoTotal + 0.16, num(W)),
       cotaV(izq ? -0.16 : c.largo + 0.16, 0, c.fondoTotal, num(c.fondoTotal), izq ? 'i' : 'd'),
       cotaV(izq ? c.largo + 0.16 : -0.16, 0, c.fondo, num(c.fondo), izq ? 'd' : 'i'))
   } else {

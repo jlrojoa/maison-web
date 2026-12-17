@@ -32,10 +32,11 @@ test('asientos y respaldos pueden ser distintos en número', () => {
 test('chaise: el respaldo del chaise mide lo mismo que el chaise (alineado), de cualquier lado', () => {
   for (const lado of ['izquierda', 'derecha']) {
     const { meta, c } = piezasDe({ tipo: 'chaise', largo: 3.1, fondoTotal: 1.8, lado })
-    cerca(meta.chaise.w, c.anchoChaise)
-    // el chaise y los asientos del sofá no se encimen y juntos llenan el espacio entre brazos
-    const total = suma(meta.asientos) + meta.chaise.w + 0.012 * meta.asientos.length
-    cerca(total, c.x1 - c.x0 - 0.02 - 0.02, 0.02)
+    cerca(meta.chaise.pieza, c.anchoChaise)            // el ancho de la pieza incluye el brazo
+    cerca(meta.chaise.w, c.anchoChaise - c.grosorBrazo - 0.02, 0.001) // el cojín junto al brazo es más angosto
+    // la pieza del chaise, el brazo del otro lado y los asientos del sofá llenan el largo total
+    const total = suma(meta.asientos) + 0.012 * meta.asientos.length + meta.chaise.pieza + c.grosorBrazo + 0.02
+    cerca(total, c.largo, 0.02)
   }
 })
 
@@ -50,7 +51,7 @@ test('chaise estándar: chaise a la izquierda y un solo asiento (con su respaldo
 test('chaise con ancho de 1.20 en el lado derecho', () => {
   const { meta, c } = piezasDe({ tipo: 'chaise', largo: 3.1, fondoTotal: 1.8, lado: 'derecha', anchoChaise: 1.2 })
   assert.equal(c.anchoChaise, 1.2); assert.equal(c.lado, 'derecha')
-  cerca(meta.chaise.w, 1.2)
+  cerca(meta.chaise.pieza, 1.2)
   // el chaise queda pegado al brazo derecho: a su derecha ya no hay asientos
   assert.ok(meta.asientos.every((a) => a.x + a.w <= meta.chaise.x + 0.001))
 })
