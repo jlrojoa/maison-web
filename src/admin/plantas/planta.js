@@ -117,8 +117,8 @@ export function piezasDe(cfg) {
   } else if (c.tipo === 'chaise') {
     const izq = c.lado === 'izquierda'
     alto = c.fondoTotal
-    if (c.brazoIzq) partes.push(caja(0, 0, a, izq ? c.fondoTotal : c.fondo))
-    if (c.brazoDer) partes.push(caja(c.largo - a, 0, a, izq ? c.fondo : c.fondoTotal))
+    if (c.brazoIzq) partes.push(caja(0, 0, a, c.fondo))   // los dos brazos miden lo mismo (el fondo); el chaise sale por delante
+    if (c.brazoDer) partes.push(caja(c.largo - a, 0, a, c.fondo))
     partes.push(caja(c.x0, 0, c.x1 - c.x0, e))
     const xc0 = izq ? c.x0 + 0.02 : c.x1 - 0.02 - c.anchoChaise // chaise
     const xs0 = izq ? xc0 + c.anchoChaise + GAP : c.x0 + 0.02   // tramo recto
