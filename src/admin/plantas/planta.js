@@ -67,7 +67,7 @@ export function normalizar(cfg = {}) {
   const asientos = entero(cfg.asientos, tipo === 'chaise' ? 1 : asientosEstandar(tramo))
   const respaldos = entero(cfg.respaldos, asientos)
   return {
-    tipo, largo, fondo, fondoTotal, lado, anchoChaise, brazoIzq, brazoDer, grosorBrazo, asientos, respaldos,
+    tipo, largo, fondo, fondoTotal, lado, anchoChaise, brazoIzq, brazoDer, brazoFinal: cfg.brazoFinal ?? (tipo === 'escuadra'), grosorBrazo, asientos, respaldos,
     cotas: cfg.cotas !== false, x0, x1, tramo,
   }
 }
@@ -154,16 +154,18 @@ export function piezasDe(cfg) {
     alto = c.fondoTotal
     const xi = ESPALDAR, xf = xi + FRANJA                    // franja de cojines del lado izquierdo
     const xe0 = xf + 0.02                                    // esquinero y chaise
-    const finMarco = Math.max(c.fondo + 0.3, c.fondoTotal - (c.fondo - 0.07))  // el marco no llega al final de la chaise
+    const finMarco = c.brazoFinal ? c.fondoTotal : Math.max(c.fondo + 0.3, c.fondoTotal - (c.fondo - 0.07))  // el marco no llega al final de la chaise
     partes.push(caja(0, 0, c.largo - a, e))                                         // respaldo continuo (esquina incluida)
     partes.push(caja(0, 0, ESPALDAR, finMarco))                                     // marco izquierdo
     partes.push(caja(c.largo - a, 0, a, c.fondo))                                   // brazo derecho
     meta.franjas = 2; meta.chaise = { x: xe0, w: c.anchoChaise }
-    partes.push(rect(xi, c.fondo - 0.012, c.anchoChaise + FRANJA + 0.02, c.fondoTotal - c.fondo - 0.02 + 0.012, 0.04)) // chaise larga (asiento)
+    const yFin = c.brazoFinal ? c.fondoTotal - a : c.fondoTotal                       // brazo horizontal al final de la chaise
+    if (c.brazoFinal) partes.push(caja(0, yFin, xe0 + c.anchoChaise, a))
+    partes.push(rect(xi, c.fondo - 0.012, c.anchoChaise + FRANJA + 0.02, yFin - c.fondo - 0.02 + 0.012 + (c.brazoFinal ? 0.02 : 0), 0.04)) // chaise larga (asiento)
     partes.push(rect(xi, yAsiento, c.anchoChaise + FRANJA + 0.02, hAsiento(c.fondo), 0.04))       // asiento del esquinero
     partes.push(rect(xi, e, c.anchoChaise + FRANJA + 0.02, cr))                     // respaldo del esquinero (llega hasta el marco)
     partes.push(rect(xi, yAsiento, FRANJA, hAsiento(c.fondo), 0.03))                // cojín del lado izquierdo (esquinero)
-    partes.push(rect(xi, c.fondo - 0.012, FRANJA, finMarco - c.fondo - 0.01, 0.03)) // cojín del lado izquierdo (chaise larga)
+    partes.push(rect(xi, c.fondo - 0.012, FRANJA, Math.min(finMarco, yFin) - c.fondo - 0.01, 0.03)) // cojín del lado izquierdo (chaise larga)
     const xs0 = xe0 + c.anchoChaise + GAP, xs1 = c.largo - a - 0.02
     tramo(xs0, xs1)
     cotas.push(cotaH(0, c.largo, -0.16, num(c.largo)), cotaV(-0.16, 0, c.fondoTotal, num(c.fondoTotal), 'i'), cotaV(c.largo + 0.16, 0, c.fondo, num(c.fondo), 'd'))
