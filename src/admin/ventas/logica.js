@@ -14,8 +14,9 @@ export const ESTADOS_VENTA = [
   { key: 'cancelada', label: 'Cancelada', color: '#B91C1C', bg: '#FEF2F2' },
 ]
 export const estadoVenta = (v) => ESTADOS_VENTA.find((e) => e.key === v?.estado) ?? ESTADOS_VENTA[0]
-export const folioVenta = (v) => (v?.folio ? `V-${v.folio}` : 'NUEVA')
-export const folioOrden = (v) => (v?.folio ? `OP-${v.folio}` : 'BORRADOR')
+// Folios: la venta es VTA-n (V-n es de las órdenes de Veka) y la orden de producción de Brendell es B-n.
+export const folioVenta = (v) => (v?.folio ? `VTA-${v.folio}` : 'NUEVA')
+export const folioOrden = (v) => (v?.folio ? `B-${v.folio}` : 'BORRADOR')
 
 const txt = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)
 const porOrden = (a, b) => (a.orden ?? 0) - (b.orden ?? 0)
