@@ -10,6 +10,13 @@ import { fichaTela, imagenParaPdf, fotoProducto } from '../../pages/configurador
 import { num, totales, precioNeto, totalLinea, textoMedidas } from './calc'
 import { debeEspejar } from './orientacion'
 
+// Las vistas de planta (public/plantas) ya traen sus cotas y texto: nunca se voltean y se marcan para no encimarles otras cotas.
+async function imagenIso(url, espejo) {
+  const planta = typeof url === 'string' && url.includes('/plantas/')
+  const img = await imagenParaPdf(url, planta ? 1600 : 800, planta ? false : espejo)
+  return img && planta ? { ...img, planta: true } : img
+}
+
 // `lineas` en formato del editor; `cot` aporta folio y fechas (puede venir vacío en un borrador sin guardar).
 export async function generarPdfAdmin({ cot, proyecto, cliente, ajustes, fijos, lineas: todas }) {
   // Un renglón sin nombre y sin precio es uno que se agregó y no se llenó: no sale en el PDF.
@@ -23,7 +30,7 @@ export async function generarPdfAdmin({ cot, proyecto, cliente, ajustes, fijos, 
     const espejo = debeEspejar(l, productos)
     const [foto, iso, tela] = await Promise.all([
       l.imagen_url ? imagenParaPdf(l.imagen_url, 1000, espejo) : (l.es_libre || !l.producto_id ? null : fotoProducto(null, l.producto_id, espejo)),
-      imagenParaPdf(l.isometrico_url, 800, espejo),
+      imagenIso(l.isometrico_url, espejo),
       l.tela_catalogo ? fichaTela({ catalogo: l.tela_catalogo, grado: l.tela_grado, color: l.tela_color }) : null,
     ])
     return {

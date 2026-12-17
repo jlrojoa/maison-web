@@ -9,6 +9,13 @@ import { fichaTela, imagenParaPdf, fotoProducto } from '../../pages/configurador
 import { debeEspejar } from '../cotizaciones/orientacion'
 import { datosOrdenProduccion } from './logica'
 
+// Las vistas de planta (public/plantas) ya traen sus cotas y texto: nunca se voltean y se marcan para no encimarles otras cotas.
+async function imagenIso(url, espejo) {
+  const planta = typeof url === 'string' && url.includes('/plantas/')
+  const img = await imagenParaPdf(url, planta ? 1600 : 800, planta ? false : espejo)
+  return img && planta ? { ...img, planta: true } : img
+}
+
 // `venta` = encabezado (cliente_datos, fechas, notas) y `items` = filas de venta_items o líneas del editor ya convertidas.
 export async function generarOrdenPdf({ venta, items }) {
   const op = datosOrdenProduccion(venta, items)
@@ -20,7 +27,7 @@ export async function generarOrdenPdf({ venta, items }) {
     const espejo = debeEspejar({ producto_id: f.productoId, orientacion: f.orientacion }, productos)
     const [foto, iso, tela] = await Promise.all([
       f.imagenUrl ? imagenParaPdf(f.imagenUrl, 1000, espejo) : (f.esLibre || !f.productoId ? null : fotoProducto(null, f.productoId, espejo)),
-      imagenParaPdf(f.isometricoUrl, 800, espejo),
+      imagenIso(f.isometricoUrl, espejo),
       f.telaCatalogo ? fichaTela({ catalogo: f.telaCatalogo, grado: f.telaGrado, color: f.telaColor }) : null,
     ])
     return { ...f, foto, iso, tela }

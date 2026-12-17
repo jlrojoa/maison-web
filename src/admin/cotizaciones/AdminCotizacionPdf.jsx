@@ -84,6 +84,7 @@ const s = StyleSheet.create({
 // Isométrico completo (nunca recortado) con sus cotas, en chico.
 function IsoMini({ img, m }) {
   const W = COL.iso - 8, H = 62, IX = 2, IY = 2, IW = 56, IH = 36
+  if (img?.planta) return <View style={{ width: W, height: H, justifyContent: 'center' }}><Image src={img.src} style={{ width: W, height: H - 4, objectFit: 'contain' }} /></View>   // vista de planta: ya trae sus cotas
   const ancho = num(m?.ancho), fondo = num(m?.fondo), alto = num(m?.alto)
   return (
     <View style={{ width: W, height: H }}>
