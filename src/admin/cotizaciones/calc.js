@@ -16,23 +16,22 @@ export const fmtMx = (v) => {
 export const precioNeto = (l) => r2(num(l.precio) * (1 - Math.min(100, Math.max(0, num(l.descuento_pct))) / 100))
 export const totalLinea = (l) => r2(precioNeto(l) * Math.max(0, num(l.cantidad)))
 
-// Tela por fuera del catálogo: precio por metro × metros se SUMA al precio del mueble.
-// Recibe la línea y el cambio que se va a hacer y devuelve el cambio con el precio ya recalculado.
-// precio_base = precio del mueble sin esa tela; precio = precio_base + tela.
+// Tela por fuera del catálogo (modo libre): el precio del mueble, la tela, su precio por metro y los metros los
+// captura la persona; nada viene del catálogo. precio (por pieza) = precio_base + precio por metro × metros.
 export const costoTela = (l) => r2(num(l.tela_pm) * num(l.tela_m))
 export function conTelaExterna(l, patch) {
   const m = { ...l, ...patch }
-  const activa = num(m.tela_pm) > 0 || num(m.tela_m) > 0
-  if (!activa) {
-    if (l.tela_ext) return { ...patch, tela_ext: false, precio: num(m.precio_base) > 0 ? num(m.precio_base) : m.precio, precio_base: '', precio_manual: true }
-    return patch
-  }
-  let base
-  if (patch.precio_base !== undefined) base = patch.precio_base
-  else if (!l.tela_ext) base = num(patch.precio !== undefined ? patch.precio : l.precio)
-  else if (patch.precio !== undefined) base = num(patch.precio)
-  else base = l.precio_base
-  return { ...patch, tela_ext: true, precio_base: base, precio: r2(num(base) + costoTela(m)), precio_manual: true }
+  if (!m.tela_ext) return patch
+  return { ...patch, precio: r2(num(m.precio_base) + costoTela(m)), precio_manual: true }
+}
+export const activarTelaLibre = (l) => conTelaExterna(l, { tela_ext: true, precio_base: '', tela_pm: '', tela_m: '', tela_catalogo: '', tela_grado: '', tela_color: '' })
+export const volverAlCatalogo = (l) => ({ tela_ext: false, precio_base: '', tela_pm: '', tela_m: '', precio: l.precio_lista === '' ? '' : l.precio_lista, precio_manual: false })
+// Totales de la línea en modo libre (antes de descuentos): sillones, tela y la suma de los dos.
+export function resumenTela(l) {
+  const cant = Math.max(1, Math.round(num(l.cantidad)) || 1)
+  const sillones = r2(num(l.precio_base) * cant)
+  const tela = r2(costoTela(l) * cant)
+  return { cant, metros: r2(num(l.tela_m) * cant), sillones, tela, total: r2(sillones + tela) }
 }
 
 export const AJUSTES_VACIOS = {
