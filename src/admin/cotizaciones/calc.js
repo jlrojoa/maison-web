@@ -28,8 +28,8 @@ export function conTelaExterna(l, patch) {
     return patch
   }
   let base
-  if (!l.tela_ext) base = num(patch.precio !== undefined ? patch.precio : l.precio)
-  else if (patch.precio_base !== undefined) base = patch.precio_base
+  if (patch.precio_base !== undefined) base = patch.precio_base
+  else if (!l.tela_ext) base = num(patch.precio !== undefined ? patch.precio : l.precio)
   else if (patch.precio !== undefined) base = num(patch.precio)
   else base = l.precio_base
   return { ...patch, tela_ext: true, precio_base: base, precio: r2(num(base) + costoTela(m)), precio_manual: true }
