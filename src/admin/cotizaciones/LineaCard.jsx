@@ -120,7 +120,10 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
   useEffect(() => {
     if (!det || l.es_libre || !l.producto_id || l.configuracion_id || det.configuraciones.length === 0) return
     const guardada = det.configuraciones.find(c => c.nombre === l.configuracion_nombre)
-    if (guardada) onChange({ configuracion_id: guardada.id, precio_lista: precioDeLista(det, guardada.id, l.tela_grado) ?? l.precio_lista })
+    // Línea guardada: recupera la medida sin tocar precios ni fotos, salvo el isométrico: si tenía la foto del mueble
+    // (o ninguno) y la medida ya tiene su isométrico aprobado, se pone ese.
+    const sinIso = !l.isometrico_url || l.isometrico_url === producto?.isometrico_url || l.isometrico_url === l.imagen_url
+    if (guardada) onChange({ configuracion_id: guardada.id, precio_lista: precioDeLista(det, guardada.id, l.tela_grado) ?? l.precio_lista, ...(sinIso && guardada.isometrico_url ? { isometrico_url: guardada.isometrico_url } : {}) })
     else elegirMedida(det.configuraciones[0])
   }, [det]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -155,6 +158,9 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
     const c = t.colores.find(x => x.nombre === colorNombre) ?? t.colores[0]
     onChange(conPrecio({ tela_catalogo: t.nombre, tela_grado: t.grado, tela_color: c?.nombre ?? '' }, l.configuracion_id, t.grado))
   }
+  // Isométrico aprobado de la medida elegida (si lo hay y la línea trae otro).
+  const cfgActual = det?.configuraciones.find(c => c.id === l.configuracion_id)
+  const isoAprobado = cfgActual?.isometrico_url && cfgActual.isometrico_url !== l.isometrico_url ? cfgActual.isometrico_url : null
   const setMedida = (k, v) => onChange({ medidas_cm: { ...l.medidas_cm, [k]: v } })
   const galeria = (det?.imagenes ?? []).slice(0, 12)
   const espejo = debeEspejar(l, cat.productos)
@@ -341,6 +347,7 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
               </div>
               <div className="adm-form-hint">Captura las medidas para que salgan acotadas en el PDF.</div>
               <div className="cz-fila-botones">
+                {!disabled && isoAprobado && <button type="button" className="adm-btn-sm" onClick={() => onChange({ isometrico_url: isoAprobado })}>Usar isométrico aprobado</button>}
                 <SubirImagen disabled={disabled} onUrl={url => onChange({ isometrico_url: url })} />
                 {l.isometrico_url && <button type="button" className="adm-btn-sm" onClick={() => onChange({ isometrico_url: null })}>Quitar</button>}
               </div>
