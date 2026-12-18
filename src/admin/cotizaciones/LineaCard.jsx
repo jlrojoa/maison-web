@@ -253,19 +253,27 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
               <Campo label="Nombre de la tela"><input className="adm-input" style={{ width: '100%' }} value={l.tela_ext || !tela ? l.tela_catalogo : ''} onChange={e => onChange({ tela_catalogo: e.target.value, tela_grado: '' })} placeholder="Ej. Bouclé importado" /></Campo>
               <Campo label="Color"><input className="adm-input" style={{ width: '100%' }} value={l.tela_ext || !tela ? l.tela_color : ''} onChange={e => onChange({ tela_color: e.target.value })} /></Campo>
               <Campo label="Precio por metro (MXN)"><input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.tela_pm} onChange={e => onChange(conTelaExterna(l, { tela_pm: e.target.value, ...(l.tela_ext ? {} : { tela_grado: '' }) }))} /></Campo>
-              <Campo label="Metros necesarios"><input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.1" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value, ...(l.tela_ext ? {} : { tela_grado: '' }) }))} /></Campo>
+              <Campo label="Metros por pieza"><input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.1" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value, ...(l.tela_ext ? {} : { tela_grado: '' }) }))} /></Campo>
             </div>
             {l.tela_ext
-              ? <div className="adm-form-hint">Mueble {fmtMx(l.precio_base)} + tela {fmtMx(costoTela(l))} ({num(l.tela_m)} m × {fmtMx(l.tela_pm)}) = <b>{fmtMx(l.precio)}</b> por pieza. El cliente ve solo el precio final.</div>
+              ? <div className="adm-form-hint">Por pieza: mueble {fmtMx(l.precio_base)} + tela {fmtMx(costoTela(l))} ({num(l.tela_m)} m × {fmtMx(l.tela_pm)}) = <b>{fmtMx(l.precio)}</b>.
+                {Math.max(1, Math.round(num(l.cantidad)) || 1) > 1 ? <> × {Math.max(1, Math.round(num(l.cantidad)) || 1)} piezas = {num(l.tela_m) * (Math.max(1, Math.round(num(l.cantidad)) || 1))} m de tela · total de la línea <b>{fmtMx(totalLinea(l))}</b>.</> : null} El cliente ve solo el precio final.</div>
               : <div className="adm-form-hint">Si pones precio por metro y metros, se suma al precio del mueble. Déjalo vacío para usar la tela del catálogo.</div>}
           </div>
         )}
 
         <div className="adm-field-row">
           {!l.es_libre && <Campo label="Precio de lista" hint={l.precio_lista === '' ? 'Sin precio en el catálogo para esta combinación' : 'Del catálogo (medida y categoría de tela)'}><div className="cz-solo">{l.precio_lista === '' ? '—' : fmtMx(l.precio_lista)}</div></Campo>}
-          <Campo label="Precio cotizado (MXN)">
-            <input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.precio} onChange={e => onChange(l.tela_ext ? conTelaExterna(l, { precio_base: num(e.target.value) - costoTela(l) }) : { precio: e.target.value, precio_manual: true })} />
-            {!disabled && !l.es_libre && l.precio_manual && l.precio_lista !== '' && num(l.precio) !== num(l.precio_lista)
+          {l.tela_ext && (
+            <Campo label="Precio del mueble sin tela (MXN)" hint="Captúralo libre; la tela se suma aparte.">
+              <input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.precio_base} onChange={e => onChange(conTelaExterna(l, { precio_base: e.target.value }))} />
+            </Campo>
+          )}
+          <Campo label={l.tela_ext ? 'Precio por pieza con tela' : 'Precio cotizado (MXN)'}>
+            {l.tela_ext
+              ? <div className="cz-solo">{fmtMx(l.precio)}</div>
+              : <input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.precio} onChange={e => onChange({ precio: e.target.value, precio_manual: true })} />}
+            {!disabled && !l.es_libre && !l.tela_ext && l.precio_manual && l.precio_lista !== '' && num(l.precio) !== num(l.precio_lista)
               ? <button type="button" className="cz-link" onClick={() => onChange({ precio: l.precio_lista, precio_manual: false })}>Volver al precio de lista</button> : null}
           </Campo>
           <Campo label="Cantidad"><input className="adm-input" style={{ width: '100%' }} type="number" min="1" step="1" value={l.cantidad} onChange={e => onChange({ cantidad: e.target.value })} /></Campo>

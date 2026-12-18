@@ -48,7 +48,7 @@ function TelaAMano({ l, onChange, det }) {
       </Campo>
       <div className="mv-fila">
         <Campo label="Precio por metro"><input inputMode="decimal" value={l.tela_pm} onChange={e => onChange(conTelaExterna(l, { tela_pm: e.target.value }))} placeholder="$0" /></Campo>
-        <Campo label="Metros"><input inputMode="decimal" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value }))} placeholder="0" /></Campo>
+        <Campo label="Metros por pieza"><input inputMode="decimal" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value }))} placeholder="0" /></Campo>
       </div>
       {l.tela_ext && <small style={{ display: "block", margin: "4px 0 8px", opacity: .75 }}>Mueble {fmtMx(l.precio_base)} + tela {fmtMx(costoTela(l))} = {fmtMx(l.precio)} por pieza</small>}
     </>
@@ -189,8 +189,8 @@ export default function MovilLinea({ linea: l, index, cat, onChange, onDelete })
                 <button type="button" onClick={() => onChange({ cantidad: cant + 1 })} aria-label="Más">+</button>
               </div>
             </Campo>
-            <Campo label="Precio unitario" hint={!l.es_libre && !muebleAMano ? (l.precio_lista === '' ? 'Sin precio en catálogo: escríbelo' : `Lista ${fmtMx(l.precio_lista)}`) : null}>
-              <input inputMode="decimal" value={l.precio} onChange={e => onChange(l.tela_ext ? conTelaExterna(l, { precio_base: num(e.target.value) - costoTela(l) }) : { precio: e.target.value, precio_manual: true })} placeholder="$0" />
+            <Campo label={l.tela_ext ? 'Precio del mueble sin tela' : 'Precio unitario'} hint={l.tela_ext ? `Con tela: ${fmtMx(l.precio)} por pieza` : !l.es_libre && !muebleAMano ? (l.precio_lista === '' ? 'Sin precio en catálogo: escríbelo' : `Lista ${fmtMx(l.precio_lista)}`) : null}>
+              <input inputMode="decimal" value={l.tela_ext ? l.precio_base : l.precio} onChange={e => onChange(l.tela_ext ? conTelaExterna(l, { precio_base: e.target.value }) : { precio: e.target.value, precio_manual: true })} placeholder="$0" />
             </Campo>
             <Campo label="Desc. %"><input inputMode="decimal" value={l.descuento_pct} onChange={e => onChange({ descuento_pct: e.target.value })} placeholder="0" /></Campo>
           </div>

@@ -24,15 +24,15 @@ export function conTelaExterna(l, patch) {
   const m = { ...l, ...patch }
   const activa = num(m.tela_pm) > 0 || num(m.tela_m) > 0
   if (!activa) {
-    if (l.tela_ext) return { ...patch, tela_ext: false, precio: m.precio_base === '' ? m.precio : m.precio_base, precio_base: '', precio_manual: true }
+    if (l.tela_ext) return { ...patch, tela_ext: false, precio: num(m.precio_base) > 0 ? num(m.precio_base) : m.precio, precio_base: '', precio_manual: true }
     return patch
   }
   let base
   if (!l.tela_ext) base = num(patch.precio !== undefined ? patch.precio : l.precio)
-  else if (patch.precio_base !== undefined) base = Math.max(0, num(patch.precio_base))
+  else if (patch.precio_base !== undefined) base = patch.precio_base
   else if (patch.precio !== undefined) base = num(patch.precio)
-  else base = num(l.precio_base)
-  return { ...patch, tela_ext: true, precio_base: base, precio: r2(base + costoTela(m)), precio_manual: true }
+  else base = l.precio_base
+  return { ...patch, tela_ext: true, precio_base: base, precio: r2(num(base) + costoTela(m)), precio_manual: true }
 }
 
 export const AJUSTES_VACIOS = {
