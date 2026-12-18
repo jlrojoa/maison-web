@@ -3,7 +3,7 @@
 // Reglas para armar una línea del cotizador móvil. Son las mismas del editor de escritorio
 // (LineaCard): al elegir mueble, medida o tela se trae el precio de lista del catálogo.
 import { precioDeLista } from '../useCatalogo'
-import { medidasDeTexto } from '../calc'
+import { conTelaExterna, medidasDeTexto } from '../calc'
 
 export const GRADOS_ORDEN = ['AA', 'A', 'B', 'C']
 
@@ -32,16 +32,16 @@ export function conPrecio(det, patch, cfgId, grado) {
 
 export function alElegirMedida(linea, cfg, producto, det) {
   const m = medidasDeTexto(cfg.dimensiones)
-  return conPrecio(det, {
+  return conTelaExterna(linea, conPrecio(det, {
     configuracion_id: cfg.id, configuracion_nombre: cfg.nombre,
     isometrico_url: cfg.isometrico_url || producto?.isometrico_url || linea.isometrico_url,
     medidas_cm: m.ancho || m.fondo || m.alto ? m : linea.medidas_cm,
-  }, cfg.id, linea.tela_grado)
+  }, cfg.id, linea.tela_grado))
 }
 
 export function alElegirTela(linea, tela, colorNombre, det) {
   const c = tela.colores.find(x => x.nombre === colorNombre) ?? tela.colores[0]
-  return conPrecio(det, { tela_catalogo: tela.nombre, tela_grado: tela.grado, tela_color: c?.nombre ?? '' }, linea.configuracion_id, tela.grado)
+  return conTelaExterna(linea, conPrecio(det, { tela_catalogo: tela.nombre, tela_grado: tela.grado, tela_color: c?.nombre ?? '' }, linea.configuracion_id, tela.grado))
 }
 
 // Una línea está "llena" cuando tiene nombre o precio; las demás no salen en el PDF.

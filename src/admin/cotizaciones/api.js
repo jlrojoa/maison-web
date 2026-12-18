@@ -5,6 +5,7 @@
 // admin llevan origen = 'admin'. Las políticas RLS ya dejan al admin
 // (es_admin()) leer y escribir todo.
 import { supabase } from '../../lib/supabase'
+import { medidasConTela, telaDeMedidas } from './telaExterna'
 import { parseTextil } from '../../pages/configurador/modularesNombre'
 import { AJUSTES_VACIOS, num, totales, precioNeto, textoMedidas } from './calc'
 
@@ -97,6 +98,7 @@ export const LINEA_VACIA = () => ({
   medidas_cm: { ancho: '', fondo: '', alto: '' }, imagen_url: null, isometrico_url: null,
   tela_catalogo: '', tela_grado: '', tela_color: '', precio_lista: '', precio: '', precio_manual: false,
   cantidad: 1, descuento_pct: '', requisito_especial: '', notas: null, orientacion: '',
+  tela_ext: false, tela_pm: '', tela_m: '', precio_base: '',
 })
 
 // Fila de cotizacion_items -> línea del editor.
@@ -114,6 +116,8 @@ export function lineaDeItem(it) {
     precio_lista: it.precio_unitario ?? '', precio: it.precio_cliente ?? it.precio_unitario ?? '', precio_manual: true,
     cantidad: it.cantidad ?? 1, descuento_pct: it.descuento_pct || '', requisito_especial: it.requisito_especial ?? '', notas: it.notas ?? null,
     orientacion: it.orientacion ?? '',
+    // Tela por fuera del catálogo: se guarda dentro de medidas_cm.tela_externa (no hace falta otra columna).
+    ...telaDeMedidas(mc),
   }
 }
 
@@ -123,7 +127,8 @@ export function itemDeLinea(l, i, cotizacionId) {
   return {
     cotizacion_id: cotizacionId, producto_id: l.es_libre ? null : (l.producto_id ?? null),
     producto_nombre: (l.producto_nombre || 'Concepto').trim(), configuracion_nombre: l.configuracion_nombre?.trim() || null,
-    medidas: textoMedidas(l.medidas_cm) || null, medidas_cm: l.medidas_cm ?? null,
+    medidas: textoMedidas(l.medidas_cm) || null,
+    medidas_cm: medidasConTela(l),
     imagen_url: l.imagen_url ?? null, isometrico_url: l.isometrico_url ?? null,
     textil_nombre: textilDe(l), precio_unitario: num(l.precio_lista) || num(l.precio), precio_cliente: num(l.precio),
     cantidad: Math.max(1, Math.round(num(l.cantidad)) || 1), descuento_pct: num(l.descuento_pct),

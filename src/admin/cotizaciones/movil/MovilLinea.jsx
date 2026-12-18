@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { precioDeLista, useDetalleProducto } from '../useCatalogo'
 import { uploadProductoImage } from '../../catalogo/ProductoImageUpload'
-import { fmtMx, num, totalLinea } from '../calc'
+import { conTelaExterna, costoTela, fmtMx, num, totalLinea } from '../calc'
 import { debeEspejar, opcionesOrientacion, requiereOrientacion } from '../orientacion'
 import { alElegirProducto, alElegirMedida, alElegirTela, GRADOS_ORDEN } from './lineaOps'
 
@@ -32,7 +32,7 @@ function TelaAMano({ l, onChange, det }) {
     const patch = { tela_grado: g }
     const lista = det && l.configuracion_id ? precioDeLista(det, l.configuracion_id, g) : null
     if (lista != null) { patch.precio_lista = lista; patch.precio = lista; patch.precio_manual = false }
-    onChange(patch)
+    onChange(conTelaExterna(l, patch))
   }
   return (
     <>
@@ -46,6 +46,11 @@ function TelaAMano({ l, onChange, det }) {
           {GRADOS_ORDEN.map(g => <option key={g} value={g}>Categoría {g}</option>)}
         </select>
       </Campo>
+      <div className="mv-fila">
+        <Campo label="Precio por metro"><input inputMode="decimal" value={l.tela_pm} onChange={e => onChange(conTelaExterna(l, { tela_pm: e.target.value }))} placeholder="$0" /></Campo>
+        <Campo label="Metros"><input inputMode="decimal" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value }))} placeholder="0" /></Campo>
+      </div>
+      {l.tela_ext && <small style={{ display: "block", margin: "4px 0 8px", opacity: .75 }}>Mueble {fmtMx(l.precio_base)} + tela {fmtMx(costoTela(l))} = {fmtMx(l.precio)} por pieza</small>}
     </>
   )
 }
@@ -185,7 +190,7 @@ export default function MovilLinea({ linea: l, index, cat, onChange, onDelete })
               </div>
             </Campo>
             <Campo label="Precio unitario" hint={!l.es_libre && !muebleAMano ? (l.precio_lista === '' ? 'Sin precio en catálogo: escríbelo' : `Lista ${fmtMx(l.precio_lista)}`) : null}>
-              <input inputMode="decimal" value={l.precio} onChange={e => onChange({ precio: e.target.value, precio_manual: true })} placeholder="$0" />
+              <input inputMode="decimal" value={l.precio} onChange={e => onChange(l.tela_ext ? conTelaExterna(l, { precio_base: num(e.target.value) - costoTela(l) }) : { precio: e.target.value, precio_manual: true })} placeholder="$0" />
             </Campo>
             <Campo label="Desc. %"><input inputMode="decimal" value={l.descuento_pct} onChange={e => onChange({ descuento_pct: e.target.value })} placeholder="0" /></Campo>
           </div>
