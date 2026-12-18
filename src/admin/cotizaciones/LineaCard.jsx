@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { GRADOS, precioDeLista, useDetalleProducto } from './useCatalogo'
 import { agregarTelaOColor, listarGrados } from './telasAdmin'
 import { uploadProductoImage } from '../catalogo/ProductoImageUpload'
-import { conTelaExterna, costoTela, fmtMx, medidasDeTexto, num, precioNeto, totalLinea } from './calc'
+import { activarTelaLibre, conTelaExterna, fmtMx, resumenTela, volverAlCatalogo, medidasDeTexto, num, precioNeto, totalLinea } from './calc'
 import { debeEspejar, opcionesOrientacion, requiereOrientacion } from './orientacion'
 
 const Campo = ({ label, children, hint, style }) => (
@@ -246,30 +246,37 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
           </>
         )}
 
-        {!l.es_libre && !disabled && (
-          <div className="cz-nueva-tela" style={{ marginBottom: 10 }}>
-            <div className="adm-label">Tela por fuera del catálogo (opcional)</div>
-            <div className="adm-field-row">
-              <Campo label="Nombre de la tela"><input className="adm-input" style={{ width: '100%' }} value={l.tela_ext || !tela ? l.tela_catalogo : ''} onChange={e => onChange({ tela_catalogo: e.target.value, tela_grado: '' })} placeholder="Ej. Bouclé importado" /></Campo>
-              <Campo label="Color"><input className="adm-input" style={{ width: '100%' }} value={l.tela_ext || !tela ? l.tela_color : ''} onChange={e => onChange({ tela_color: e.target.value })} /></Campo>
-              <Campo label="Precio por metro (MXN)"><input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.tela_pm} onChange={e => onChange(conTelaExterna(l, { tela_pm: e.target.value, ...(l.tela_ext ? {} : { tela_grado: '' }) }))} /></Campo>
-              <Campo label="Metros por pieza"><input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.1" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value, ...(l.tela_ext ? {} : { tela_grado: '' }) }))} /></Campo>
-            </div>
-            {l.tela_ext
-              ? <div className="adm-form-hint">Por pieza: mueble {fmtMx(l.precio_base)} + tela {fmtMx(costoTela(l))} ({num(l.tela_m)} m × {fmtMx(l.tela_pm)}) = <b>{fmtMx(l.precio)}</b>.
-                {Math.max(1, Math.round(num(l.cantidad)) || 1) > 1 ? <> × {Math.max(1, Math.round(num(l.cantidad)) || 1)} piezas = {num(l.tela_m) * (Math.max(1, Math.round(num(l.cantidad)) || 1))} m de tela · total de la línea <b>{fmtMx(totalLinea(l))}</b>.</> : null} El cliente ve solo el precio final.</div>
-              : <div className="adm-form-hint">Si pones precio por metro y metros, se suma al precio del mueble. Déjalo vacío para usar la tela del catálogo.</div>}
-          </div>
+        {!l.es_libre && !disabled && !l.tela_ext && (
+          <button type="button" className="adm-btn-sm" style={{ marginBottom: 10 }} onClick={() => onChange(activarTelaLibre(l))}>Capturar precio y tela a mano (fuera del catálogo)</button>
         )}
+        {!l.es_libre && l.tela_ext && (() => {
+          const r = resumenTela(l)
+          const W = { width: '100%' }
+          return (
+            <div className="cz-nueva-tela" style={{ marginBottom: 10 }}>
+              <div className="adm-label">Precio y tela a mano</div>
+              <div className="adm-field-row">
+                <Campo label="Precio del sillón (MXN)"><input className="adm-input" style={W} type="number" min="0" step="0.01" value={l.precio_base} disabled={disabled} onChange={e => onChange(conTelaExterna(l, { precio_base: e.target.value }))} /></Campo>
+                <Campo label="Cantidad de sillones"><input className="adm-input" style={W} type="number" min="1" step="1" value={l.cantidad} disabled={disabled} onChange={e => onChange({ cantidad: e.target.value })} /></Campo>
+              </div>
+              <div className="adm-field-row">
+                <Campo label="Tela"><input className="adm-input" style={W} value={l.tela_catalogo} disabled={disabled} onChange={e => onChange({ tela_catalogo: e.target.value, tela_grado: '' })} placeholder="Nombre o catálogo" /></Campo>
+                <Campo label="Color"><input className="adm-input" style={W} value={l.tela_color} disabled={disabled} onChange={e => onChange({ tela_color: e.target.value })} /></Campo>
+                <Campo label="Precio por metro (MXN)"><input className="adm-input" style={W} type="number" min="0" step="0.01" value={l.tela_pm} disabled={disabled} onChange={e => onChange(conTelaExterna(l, { tela_pm: e.target.value }))} /></Campo>
+                <Campo label="Metros por sillón"><input className="adm-input" style={W} type="number" min="0" step="0.1" value={l.tela_m} disabled={disabled} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value }))} /></Campo>
+              </div>
+              <div className="cz-tot"><span>Sillones: {r.cant} × {fmtMx(l.precio_base)}</span><b>{fmtMx(r.sillones)}</b></div>
+              <div className="cz-tot"><span>Tela: {r.cant} × {num(l.tela_m)} m = {r.metros} m × {fmtMx(l.tela_pm)}</span><b>{fmtMx(r.tela)}</b></div>
+              <div className="cz-tot"><span><b>Sillones + tela</b></span><b>{fmtMx(r.total)}</b></div>
+              <div className="adm-form-hint">El cliente ve solo el precio final por pieza ({fmtMx(l.precio)}).</div>
+              {!disabled && <button type="button" className="cz-link" onClick={() => onChange(volverAlCatalogo(l))}>Volver al precio y tela del catálogo</button>}
+            </div>
+          )
+        })()}
 
         <div className="adm-field-row">
-          {!l.es_libre && <Campo label="Precio de lista" hint={l.precio_lista === '' ? 'Sin precio en el catálogo para esta combinación' : 'Del catálogo (medida y categoría de tela)'}><div className="cz-solo">{l.precio_lista === '' ? '—' : fmtMx(l.precio_lista)}</div></Campo>}
-          {l.tela_ext && (
-            <Campo label="Precio del mueble sin tela (MXN)" hint="Captúralo libre; la tela se suma aparte.">
-              <input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.precio_base} onChange={e => onChange(conTelaExterna(l, { precio_base: e.target.value }))} />
-            </Campo>
-          )}
-          <Campo label={l.tela_ext ? 'Precio por pieza con tela' : 'Precio cotizado (MXN)'}>
+          {!l.es_libre && !l.tela_ext && <Campo label="Precio de lista" hint={l.precio_lista === '' ? 'Sin precio en el catálogo para esta combinación' : 'Del catálogo (medida y categoría de tela)'}><div className="cz-solo">{l.precio_lista === '' ? '—' : fmtMx(l.precio_lista)}</div></Campo>}
+          <Campo label={l.tela_ext ? 'Precio por pieza (sillón + tela)' : 'Precio cotizado (MXN)'}>
             {l.tela_ext
               ? <div className="cz-solo">{fmtMx(l.precio)}</div>
               : <input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.precio} onChange={e => onChange({ precio: e.target.value, precio_manual: true })} />}

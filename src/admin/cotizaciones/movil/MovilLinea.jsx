@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { precioDeLista, useDetalleProducto } from '../useCatalogo'
 import { uploadProductoImage } from '../../catalogo/ProductoImageUpload'
-import { conTelaExterna, costoTela, fmtMx, num, totalLinea } from '../calc'
+import { activarTelaLibre, conTelaExterna, fmtMx, num, resumenTela, totalLinea, volverAlCatalogo } from '../calc'
 import { debeEspejar, opcionesOrientacion, requiereOrientacion } from '../orientacion'
 import { alElegirProducto, alElegirMedida, alElegirTela, GRADOS_ORDEN } from './lineaOps'
 
@@ -46,11 +46,23 @@ function TelaAMano({ l, onChange, det }) {
           {GRADOS_ORDEN.map(g => <option key={g} value={g}>Categoría {g}</option>)}
         </select>
       </Campo>
-      <div className="mv-fila">
-        <Campo label="Precio por metro"><input inputMode="decimal" value={l.tela_pm} onChange={e => onChange(conTelaExterna(l, { tela_pm: e.target.value }))} placeholder="$0" /></Campo>
-        <Campo label="Metros por pieza"><input inputMode="decimal" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value }))} placeholder="0" /></Campo>
-      </div>
-      {l.tela_ext && <small style={{ display: "block", margin: "4px 0 8px", opacity: .75 }}>Mueble {fmtMx(l.precio_base)} + tela {fmtMx(costoTela(l))} = {fmtMx(l.precio)} por pieza</small>}
+      {!l.tela_ext
+        ? <button type="button" className="mv-btn" onClick={() => onChange(activarTelaLibre(l))}>Capturar precio y tela a mano</button>
+        : (
+          <>
+            <div className="mv-fila">
+              <Campo label="Precio por metro"><input inputMode="decimal" value={l.tela_pm} onChange={e => onChange(conTelaExterna(l, { tela_pm: e.target.value }))} placeholder="$0" /></Campo>
+              <Campo label="Metros por sillón"><input inputMode="decimal" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value }))} placeholder="0" /></Campo>
+            </div>
+            {(() => { const r = resumenTela(l); return (
+              <small style={{ display: 'block', margin: '4px 0 8px', opacity: .8 }}>
+                Sillones {r.cant} × {fmtMx(l.precio_base)} = {fmtMx(r.sillones)}<br />
+                Tela {r.metros} m × {fmtMx(l.tela_pm)} = {fmtMx(r.tela)}<br />
+                <b>Sillones + tela = {fmtMx(r.total)}</b>
+              </small>) })()}
+            <button type="button" className="mv-btn" onClick={() => onChange(volverAlCatalogo(l))}>Volver al precio y tela del catálogo</button>
+          </>
+        )}
     </>
   )
 }
