@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { conTelaExterna, costoTela } from '../src/admin/cotizaciones/calc.js'
+import { conTelaExterna, costoTela, totalLinea } from '../src/admin/cotizaciones/calc.js'
 import { medidasConTela, telaDeMedidas } from '../src/admin/cotizaciones/telaExterna.js'
 
 const LINEA_VACIA = () => ({ medidas_cm: { ancho: 200, fondo: 90, alto: 80 }, tela_ext: false, tela_pm: '', tela_m: '', precio_base: '' })
 
-const base = () => ({ ...LINEA_VACIA(), producto_nombre: 'Sofá', precio: 10000, precio_lista: 10000, cantidad: 1 })
+const base = () => ({ ...LINEA_VACIA(), producto_nombre: 'Sofá', precio: 10000, precio_lista: 5000, cantidad: 1 })
 
 test('precio por metro × metros se suma al mueble', () => {
   let l = base()
@@ -32,11 +32,13 @@ test('cambiar de medida (nuevo precio de lista) conserva la tela', () => {
   assert.equal(l.precio_base, 11500); assert.equal(l.precio, 13500)
 })
 
-test('editar el precio final mueve solo el precio del mueble', () => {
+test('el precio del mueble se captura libre, aunque la lista diga otra cosa', () => {
   let l = base()
   l = { ...l, ...conTelaExterna(l, { tela_pm: '500', tela_m: '4' }) }
-  l = { ...l, ...conTelaExterna(l, { precio_base: 14000 - costoTela(l) }) }
-  assert.equal(l.precio_base, 12000); assert.equal(l.precio, 14000)
+  l = { ...l, ...conTelaExterna(l, { precio_base: '14000' }) }
+  assert.equal(l.precio_base, '14000'); assert.equal(l.precio, 16000)
+  l = { ...l, ...conTelaExterna(l, { precio_base: '' }) }
+  assert.equal(l.precio, 2000)
 })
 
 test('se guarda y se vuelve a abrir igual', () => {
@@ -53,4 +55,11 @@ test('una línea sin tela externa no cambia lo que se guarda', () => {
   const l = base()
   assert.deepEqual(medidasConTela(l), l.medidas_cm)
   assert.equal(telaDeMedidas(l.medidas_cm).tela_ext, false)
+})
+
+test('con 2 piezas la tela se multiplica en el total de la línea', () => {
+  let l = { ...base(), cantidad: 2 }
+  l = { ...l, ...conTelaExterna(l, { precio_base: '5000', tela_pm: '584.35', tela_m: '30' }) }
+  assert.equal(l.precio, 22530.5)
+  assert.equal(totalLinea(l), 45061)
 })
