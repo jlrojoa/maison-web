@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { GRADOS, precioDeLista, useDetalleProducto } from './useCatalogo'
 import { agregarTelaOColor, listarGrados } from './telasAdmin'
 import { uploadProductoImage } from '../catalogo/ProductoImageUpload'
-import { fmtMx, medidasDeTexto, num, precioNeto, totalLinea } from './calc'
+import { conTelaExterna, costoTela, fmtMx, medidasDeTexto, num, precioNeto, totalLinea } from './calc'
 import { debeEspejar, opcionesOrientacion, requiereOrientacion } from './orientacion'
 
 const Campo = ({ label, children, hint, style }) => (
@@ -129,7 +129,7 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
     patch.precio_lista = lista ?? ''
     // Cambiar medida o tela trae el precio de lista nuevo; si no hay precio en el catálogo se conserva el que está.
     if (lista != null) { patch.precio = lista; patch.precio_manual = false }
-    return patch
+    return conTelaExterna(l, patch)
   }
 
   const elegirProducto = (id) => {
@@ -246,10 +246,25 @@ export default function LineaCard({ linea: l, index, total, cat, disabled, onCha
           </>
         )}
 
+        {!l.es_libre && !disabled && (
+          <div className="cz-nueva-tela" style={{ marginBottom: 10 }}>
+            <div className="adm-label">Tela por fuera del catálogo (opcional)</div>
+            <div className="adm-field-row">
+              <Campo label="Nombre de la tela"><input className="adm-input" style={{ width: '100%' }} value={l.tela_ext || !tela ? l.tela_catalogo : ''} onChange={e => onChange({ tela_catalogo: e.target.value, tela_grado: '' })} placeholder="Ej. Bouclé importado" /></Campo>
+              <Campo label="Color"><input className="adm-input" style={{ width: '100%' }} value={l.tela_ext || !tela ? l.tela_color : ''} onChange={e => onChange({ tela_color: e.target.value })} /></Campo>
+              <Campo label="Precio por metro (MXN)"><input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.tela_pm} onChange={e => onChange(conTelaExterna(l, { tela_pm: e.target.value, ...(l.tela_ext ? {} : { tela_grado: '' }) }))} /></Campo>
+              <Campo label="Metros necesarios"><input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.1" value={l.tela_m} onChange={e => onChange(conTelaExterna(l, { tela_m: e.target.value, ...(l.tela_ext ? {} : { tela_grado: '' }) }))} /></Campo>
+            </div>
+            {l.tela_ext
+              ? <div className="adm-form-hint">Mueble {fmtMx(l.precio_base)} + tela {fmtMx(costoTela(l))} ({num(l.tela_m)} m × {fmtMx(l.tela_pm)}) = <b>{fmtMx(l.precio)}</b> por pieza. El cliente ve solo el precio final.</div>
+              : <div className="adm-form-hint">Si pones precio por metro y metros, se suma al precio del mueble. Déjalo vacío para usar la tela del catálogo.</div>}
+          </div>
+        )}
+
         <div className="adm-field-row">
           {!l.es_libre && <Campo label="Precio de lista" hint={l.precio_lista === '' ? 'Sin precio en el catálogo para esta combinación' : 'Del catálogo (medida y categoría de tela)'}><div className="cz-solo">{l.precio_lista === '' ? '—' : fmtMx(l.precio_lista)}</div></Campo>}
           <Campo label="Precio cotizado (MXN)">
-            <input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.precio} onChange={e => onChange({ precio: e.target.value, precio_manual: true })} />
+            <input className="adm-input" style={{ width: '100%' }} type="number" min="0" step="0.01" value={l.precio} onChange={e => onChange(l.tela_ext ? conTelaExterna(l, { precio_base: num(e.target.value) - costoTela(l) }) : { precio: e.target.value, precio_manual: true })} />
             {!disabled && !l.es_libre && l.precio_manual && l.precio_lista !== '' && num(l.precio) !== num(l.precio_lista)
               ? <button type="button" className="cz-link" onClick={() => onChange({ precio: l.precio_lista, precio_manual: false })}>Volver al precio de lista</button> : null}
           </Campo>

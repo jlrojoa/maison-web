@@ -16,6 +16,25 @@ export const fmtMx = (v) => {
 export const precioNeto = (l) => r2(num(l.precio) * (1 - Math.min(100, Math.max(0, num(l.descuento_pct))) / 100))
 export const totalLinea = (l) => r2(precioNeto(l) * Math.max(0, num(l.cantidad)))
 
+// Tela por fuera del catálogo: precio por metro × metros se SUMA al precio del mueble.
+// Recibe la línea y el cambio que se va a hacer y devuelve el cambio con el precio ya recalculado.
+// precio_base = precio del mueble sin esa tela; precio = precio_base + tela.
+export const costoTela = (l) => r2(num(l.tela_pm) * num(l.tela_m))
+export function conTelaExterna(l, patch) {
+  const m = { ...l, ...patch }
+  const activa = num(m.tela_pm) > 0 || num(m.tela_m) > 0
+  if (!activa) {
+    if (l.tela_ext) return { ...patch, tela_ext: false, precio: m.precio_base === '' ? m.precio : m.precio_base, precio_base: '', precio_manual: true }
+    return patch
+  }
+  let base
+  if (!l.tela_ext) base = num(patch.precio !== undefined ? patch.precio : l.precio)
+  else if (patch.precio_base !== undefined) base = Math.max(0, num(patch.precio_base))
+  else if (patch.precio !== undefined) base = num(patch.precio)
+  else base = num(l.precio_base)
+  return { ...patch, tela_ext: true, precio_base: base, precio: r2(base + costoTela(m)), precio_manual: true }
+}
+
 export const AJUSTES_VACIOS = {
   descuento_pct: '', descuento_monto: '', iva_modo: 'ninguno', iva_pct: 16, anticipo_pct: '',
   vigencia_dias: 15, tiempo_entrega: '', condiciones_pago: '', datos_bancarios: '', mostrar_datos_bancarios: false,
